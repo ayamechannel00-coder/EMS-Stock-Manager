@@ -439,285 +439,9 @@
                             </div>
 
                             <div id="camera-controls" class="hidden flex justify-center">
-                                <button onclick="stopCameraScanner()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-all flex items-center gap-2">
-                                    <i class="fa-solid fa-stop"></i>
-                                    <span>カメラを停止する</span>
-                                </button>
-                            </div>
-
-                            <!-- 管理コード手入力フォーム -->
-                            <form onsubmit="handleManualCodeSubmit(event)" class="pt-2 border-t border-slate-100">
-                                <label class="block text-xs font-bold text-slate-600 mb-1.5">バーコードリーダー入力 / 管理コード手入力</label>
-                                <div class="flex gap-2">
-                                    <input type="text" id="manual-code-input" placeholder="例：EMS-AIR-001" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 outline-none text-sm font-mono uppercase">
-                                    <button type="submit" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm rounded-xl transition-all shrink-0">
-                                        出庫実行
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 右カラム：ワンクリックQRスキャンシミュレーター & 直近の出庫結果 -->
-                <div class="lg:col-span-5 space-y-4">
-                    <!-- デモ用QR読み取りシミュレーター -->
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
-                        <div class="flex items-center justify-between mb-3">
-                            <div>
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">カメラ不要テスト機能</span>
-                                <h3 class="text-base font-bold text-slate-900 mt-1">ワンクリックQR読み取りシミュレーター</h3>
-                            </div>
-                        </div>
-                        <p class="text-xs text-slate-500 mb-3">ボタンを押すと、該当資機材のQRコードをスキャンした時と同じ自動出庫処理（在庫減算・履歴記録・通知音）が実行されます。</p>
-
-                        <div id="simulator-buttons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 max-h-[290px] overflow-y-auto pr-1">
-                            <!-- JSで動的にボタン生成 -->
-                        </div>
-                    </div>
-
-                    <!-- 今回のセッションでの連続出庫リスト -->
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
-                        <div class="flex items-center justify-between mb-3">
-                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                <i class="fa-solid fa-check-double text-emerald-600"></i>
-                                本日のスキャン出庫履歴（最新5件）
-                            </h3>
-                            <button onclick="switchView('history')" class="admin-only text-xs text-blue-600 hover:underline font-medium">監査ログ全件を見る</button>
-                        </div>
-                        <div id="recent-scan-list" class="space-y-2">
-                            <!-- JSで動的に生成 -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ==========================================
-                 VIEW 2: 在庫一覧・資機材マスタ画面
-            =========================================== -->
-            <div id="view-inventory" class="view-section hidden space-y-4">
-                <!-- 検索・フィルタ・新規登録バー -->
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center">
-                    <div class="flex flex-col sm:flex-row gap-3 flex-1">
-                        <!-- 検索ボックス -->
-                        <div class="relative flex-1 max-w-md">
-                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                            <input type="text" id="search-input" oninput="renderInventory()" placeholder="資機材名・管理コード・保管場所で検索..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 outline-none text-sm">
-                        </div>
-
-                        <!-- カテゴリフィルタ -->
-                        <select id="category-filter" onchange="renderInventory()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 outline-none text-sm bg-white font-medium text-slate-700">
-                            <option value="ALL">すべてのカテゴリ</option>
-                            <option value="気道管理・呼吸">気道管理・呼吸</option>
-                            <option value="循環・止血">循環・止血</option>
-                            <option value="外傷・固定">外傷・固定</option>
-                            <option value="薬剤・輸液">薬剤・輸液</option>
-                            <option value="感染防護・その他">感染防護・その他</option>
-                        </select>
-
-                        <!-- ステータスフィルタ -->
-                        <select id="status-filter" onchange="renderInventory()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 outline-none text-sm bg-white font-medium text-slate-700">
-                            <option value="ALL">すべての状態</option>
-                            <option value="LOW">在庫低下・欠品のみ</option>
-                            <option value="EXPIRY">使用期限間近・切れ</option>
-                        </select>
-                    </div>
-
-                    <!-- 管理者専用：新規資機材登録ボタン -->
-                    <div class="admin-only flex gap-2">
-                        <button onclick="openBulkPrintModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-print"></i>
-                            <span>QR一括印刷</span>
-                        </button>
-                        <button onclick="openItemModal()" class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-sm rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-plus"></i>
-                            <span>新規資機材登録</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 在庫テーブル（デスクトップ） & カード（モバイル対応） -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                                    <th class="py-3.5 px-4">管理コード / QR</th>
-                                    <th class="py-3.5 px-4">資機材名 / カテゴリ</th>
-                                    <th class="py-3.5 px-4">保管場所</th>
-                                    <th class="py-3.5 px-4 text-center">現在在庫 / 発注点</th>
-                                    <th class="py-3.5 px-4">使用期限</th>
-                                    <th class="py-3.5 px-4 text-right">操作・履歴調査</th>
-                                </tr>
-                            </thead>
-                            <tbody id="inventory-tbody" class="divide-y divide-slate-100 text-sm">
-                                <!-- JSで動的に描画 -->
-                            </tbody>
-                        </table>
-                    </div>
-                    <div id="inventory-empty" class="hidden py-12 text-center text-slate-500">
-                        <i class="fa-solid fa-box-open text-4xl text-slate-300 mb-2"></i>
-                        <p class="font-medium">条件に一致する資機材が見つかりません</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ==========================================
-                 VIEW 3: 出入庫・監査履歴ログ画面 (差異調査・トレーサビリティ)
-            =========================================== -->
-            <div id="view-history" class="view-section hidden space-y-4">
-                <!-- ヘッダー & CSVエクスポート -->
-                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h2 class="text-lg font-bold text-slate-900">出入庫・監査履歴ログ（トレーサビリティ台帳）</h2>
-                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">改ざん防止記録</span>
-                            </div>
-                            <p id="history-subtitle" class="text-xs text-slate-500 mt-0.5">「誰が・いつ・何を・いくつ動かし、在庫数がどう変化したか」を全件追跡できます</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button onclick="resetHistoryFilters()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
-                                <i class="fa-solid fa-filter-circle-xmark"></i>
-                                <span>条件リセット</span>
-                            </button>
-                            <button onclick="exportHistoryCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-all flex items-center gap-2">
-                                <i class="fa-solid fa-file-csv"></i>
-                                <span>CSV出力</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- 多角的検索・差異調査フィルターパネル -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-3 border-t border-slate-100">
-                        <!-- キーワード検索 -->
-                        <div class="relative lg:col-span-1">
-                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                            <input type="text" id="history-keyword-filter" oninput="renderHistory()" placeholder="ログID・備考・理由検索..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-red-500 outline-none">
-                        </div>
-
-                        <!-- 資機材別フィルター -->
-                        <div>
-                            <select id="history-item-filter" onchange="renderHistory()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white font-medium text-slate-700 focus:ring-2 focus:ring-red-500 outline-none">
-                                <option value="ALL">すべての資機材（全品目）</option>
-                            </select>
-                        </div>
-
-                        <!-- 操作種別フィルター -->
-                        <div>
-                            <select id="history-type-filter" onchange="renderHistory()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white font-medium text-slate-700 focus:ring-2 focus:ring-red-500 outline-none">
-                                <option value="ALL">すべての操作種別</option>
-                                <option value="OUT_ALL">出庫すべて（QR・手動）</option>
-                                <option value="QR出庫">QR出庫のみ</option>
-                                <option value="手動出庫">手動出庫のみ</option>
-                                <option value="入庫・補充">入庫・補充</option>
-                                <option value="棚卸修正">棚卸修正（差異調整）</option>
-                                <option value="廃棄処理">廃棄処理（期限切れ等）</option>
-                                <option value="新規登録">新規登録・削除</option>
-                            </select>
-                        </div>
-
-                        <!-- 担当者別フィルター -->
-                        <div>
-                            <select id="history-user-filter" onchange="renderHistory()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white font-medium text-slate-700 focus:ring-2 focus:ring-red-500 outline-none">
-                                <option value="ALL">すべての担当者</option>
-                            </select>
-                        </div>
-
-                        <!-- 日付範囲フィルター -->
-                        <div class="flex items-center gap-1">
-                            <input type="date" id="history-date-from" onchange="renderHistory()" title="開始日" class="w-1/2 px-2 py-2 rounded-xl border border-slate-300 text-[11px] bg-white text-slate-700">
-                            <span class="text-slate-400 text-xs">〜</span>
-                            <input type="date" id="history-date-to" onchange="renderHistory()" title="終了日" class="w-1/2 px-2 py-2 rounded-xl border border-slate-300 text-[11px] bg-white text-slate-700">
-                        </div>
-                    </div>
-
-                    <!-- 絞り込み結果サマリーバー -->
-                    <div id="history-summary-bar" class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200 text-xs">
-                        <div class="flex items-center gap-4">
-                            <span class="text-slate-600">該当履歴: <strong id="history-filtered-count" class="text-slate-900 font-mono">0</strong> 件</span>
-                            <span class="text-emerald-700">期間内入庫計: <strong id="history-total-in" class="font-mono">+0</strong></span>
-                            <span class="text-red-700">期間内出庫/減算計: <strong id="history-total-out" class="font-mono">0</strong></span>
-                        </div>
-                        <span id="history-active-item-banner" class="hidden font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-md border border-indigo-200">
-                            特定資機材の履歴を追跡中
-                        </span>
-                    </div>
-                </div>
-
-                <!-- 監査履歴テーブル -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                                    <th class="py-3.5 px-4">日時 / ログID</th>
-                                    <th class="py-3.5 px-4">操作種別</th>
-                                    <th class="py-3.5 px-4">対象資機材</th>
-                                    <th class="py-3.5 px-4 text-center">数量変動</th>
-                                    <th class="py-3.5 px-4 text-center">在庫推移 (前 → 後)</th>
-                                    <th class="py-3.5 px-4">担当者 (権限)</th>
-                                    <th class="py-3.5 px-4">操作手段・理由メモ</th>
-                                </tr>
-                            </thead>
-                            <tbody id="history-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
-                                <!-- JSで動的に描画 -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ==========================================
-                 VIEW 4: ユーザー権限管理画面 (管理者専用)
-            =========================================== -->
-            <div id="view-users" class="view-section hidden space-y-4">
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                        <div>
-                            <h2 class="text-lg font-bold text-slate-900">隊員アカウント・権限管理（管理者専用）</h2>
-                            <p class="text-xs text-slate-500">救急隊員のシステム利用権限（管理者 / 利用者）およびアカウント有効状態を管理します</p>
-                        </div>
-                        <button onclick="openAddUserModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl flex items-center gap-2">
-                            <i class="fa-solid fa-user-plus"></i>
-                            <span>隊員を追加</span>
-                        </button>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
-                                    <th class="py-3 px-4">職員ID</th>
-                                    <th class="py-3 px-4">氏名・階級</th>
-                                    <th class="py-3 px-4">メールアドレス</th>
-                                    <th class="py-3 px-4">現在の権限</th>
-                                    <th class="py-3 px-4 text-right">権限変更</th>
-                                </tr>
-                            </thead>
-                            <tbody id="users-tbody" class="divide-y divide-slate-100 text-sm">
-                                <!-- JSで描画 -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-        </main>
-    </div>
-
-    <!-- ==========================================
-         モーダル 1: QRコード表示・ラベル印刷プレビュー
-    =========================================== -->
-    <div id="qr-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
-            <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 no-print">
-                <h3 class="font-bold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-qrcode text-red-600"></i>
-                    資機材QRラベル
-                </h3>
-                <button onclick="closeModal('qr-modal')" class="text-slate-400 hover:text-slate-600 p-1">
-                    <i class="fa-solid fa-xmark text-lg"></i>
+                <button onclick="stopCameraScanner()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-stop"></i>
+                    <span>カメラを停止する</span>
                 </button>
             </div>
             <div id="print-area" class="p-6 text-center space-y-3 bg-white">
@@ -925,6 +649,58 @@
                     <!-- JSで隊員一覧を描画 -->
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         カメラ全画面スキャンオーバーレイ
+    =========================================== -->
+    <div id="fullscreen-scanner-overlay" class="fixed inset-0 bg-slate-950 text-white z-50 hidden flex flex-col justify-between select-none">
+        <!-- 上部ステータス＆操作バー -->
+        <div class="p-3 sm:p-4 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 z-20">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0"></span>
+                <span class="font-bold text-xs sm:text-sm truncate">QRコード全画面スキャン中</span>
+                <span id="fs-operator-label" class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold truncate">-</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- 出庫数量クイック調整 -->
+                <div class="flex items-center gap-1 bg-slate-800 px-2 py-1 rounded-lg border border-slate-700 text-xs">
+                    <span class="text-slate-400">出庫数:</span>
+                    <button type="button" onclick="adjustScanQty(-1); syncFullscreenScannerHud();" class="w-6 h-6 rounded bg-slate-700 hover:bg-slate-600 font-bold">-</button>
+                    <strong id="fs-qty-display" class="font-mono px-1">1</strong>
+                    <button type="button" onclick="adjustScanQty(1); syncFullscreenScannerHud();" class="w-6 h-6 rounded bg-slate-700 hover:bg-slate-600 font-bold">+</button>
+                </div>
+
+                <button type="button" onclick="stopCameraScanner()" class="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-md">
+                    <i class="fa-solid fa-xmark"></i>
+                    <span>閉じて停止</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 中央カメラビューポート -->
+        <div class="relative flex-1 w-full bg-black flex items-center justify-center overflow-hidden">
+            <div id="fs-qr-reader" class="w-full h-full flex items-center justify-center"></div>
+            <div class="scanner-laser"></div>
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-4">
+                <div class="w-56 h-56 sm:w-64 sm:h-64 border-2 border-red-400/80 rounded-2xl shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]"></div>
+                <p class="mt-3 text-xs sm:text-sm font-bold text-white bg-slate-900/80 px-3 py-1 rounded-full">
+                    枠内に資機材のQRコードを合わせてください
+                </p>
+            </div>
+        </div>
+
+        <!-- 下部直近読取フィードバックバー -->
+        <div class="p-3 sm:p-4 bg-slate-900/95 border-t border-slate-800 flex items-center justify-between gap-3 z-20">
+            <div class="min-w-0 text-xs">
+                <span class="text-slate-400 block text-[10px]">直近の出庫結果</span>
+                <strong id="fs-last-result" class="text-emerald-300 font-mono truncate block">読取待機中...</strong>
+            </div>
+            <button type="button" onclick="openOperatorSwitchModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 shrink-0">
+                操作者交代
+            </button>
         </div>
     </div>
 
@@ -1535,14 +1311,18 @@
             const nameEl = document.getElementById('shared-operator-name');
             const idEl = document.getElementById('shared-operator-id');
             const scanLabelEl = document.getElementById('scan-active-operator-label');
+            const fsOpLabelEl = document.getElementById('fs-operator-label');
             const chipsEl = document.getElementById('quick-operator-chips');
 
             if (currentUser) {
                 if (nameEl) nameEl.textContent = currentUser.name;
                 if (idEl) idEl.textContent = `(${currentUser.id})`;
+                const roleText = currentUser.role === 'admin' ? '管理者' : '利用者';
                 if (scanLabelEl) {
-                    const roleText = currentUser.role === 'admin' ? '管理者' : '利用者';
                     scanLabelEl.textContent = `${currentUser.name}（${roleText} / ${currentUser.id}）`;
+                }
+                if (fsOpLabelEl) {
+                    fsOpLabelEl.textContent = `${currentUser.name} (${currentUser.id})`;
                 }
             }
 
@@ -1780,17 +1560,23 @@
                 showToast('ライブラリ未読込', 'QRスキャナーライブラリが読み込まれていません。シミュレーターをご利用ください。', 'warning');
                 return;
             }
-            if (statusEl) statusEl.textContent = 'カメラを起動中...（アクセス許可をご確認ください）';
+            if (statusEl) statusEl.textContent = '全画面カメラを起動中...（アクセス許可をご確認ください）';
+            const overlay = document.getElementById('fullscreen-scanner-overlay');
+            if (overlay) {
+                overlay.classList.remove('hidden');
+                syncFullscreenScannerHud();
+            }
             try {
                 if (!html5QrCode) {
-                    html5QrCode = new Html5Qrcode("qr-reader");
+                    html5QrCode = new Html5Qrcode("fs-qr-reader");
                 }
                 document.getElementById('scanner-laser')?.classList.remove('hidden');
                 document.getElementById('camera-controls')?.classList.remove('hidden');
 
+                const qrboxSize = Math.max(180, Math.min(280, Math.floor(Math.min(window.innerWidth, window.innerHeight) * 0.6)));
                 await html5QrCode.start(
                     { facingMode: "environment" },
-                    { fps: 12, qrbox: { width: 220, height: 220 } },
+                    { fps: 12, qrbox: { width: qrboxSize, height: qrboxSize } },
                     (decodedText) => {
                         handleQrDecoded(decodedText);
                     },
@@ -1798,9 +1584,10 @@
                 );
                 isScanning = true;
                 document.getElementById('scanner-placeholder')?.classList.add('hidden');
-                showToast('カメラ起動完了', 'QRコードを枠内に映すと自動で出庫処理されます。', 'info');
+                showToast('全画面カメラ起動完了', 'QRコードを枠内に映すと自動で出庫処理されます。', 'info');
             } catch (err) {
                 isScanning = false;
+                if (overlay) overlay.classList.add('hidden');
                 if (statusEl) statusEl.textContent = 'カメラを起動できませんでした';
                 document.getElementById('scanner-placeholder')?.classList.remove('hidden');
                 document.getElementById('scanner-laser')?.classList.add('hidden');
@@ -1809,9 +1596,23 @@
             }
         }
 
+        function syncFullscreenScannerHud() {
+            const qtyInput = document.getElementById('scan-quantity');
+            const fsQty = document.getElementById('fs-qty-display');
+            if (qtyInput && fsQty) {
+                fsQty.textContent = String(parseInt(qtyInput.value) || 1);
+            }
+            const fsOp = document.getElementById('fs-operator-label');
+            if (fsOp && currentUser) {
+                fsOp.textContent = `${currentUser.name} (${currentUser.id})`;
+            }
+        }
+
         async function stopCameraScanner() {
             const wasScanning = isScanning;
             isScanning = false;
+            const overlay = document.getElementById('fullscreen-scanner-overlay');
+            if (overlay) overlay.classList.add('hidden');
             if (html5QrCode && wasScanning) {
                 try {
                     await html5QrCode.stop();
@@ -1855,6 +1656,13 @@
             const box = document.getElementById('scan-live-result');
             const txt = document.getElementById('scan-live-result-text');
             const badge = document.getElementById('scan-live-result-badge');
+            const fsLast = document.getElementById('fs-last-result');
+            if (fsLast) {
+                fsLast.textContent = `${summaryText}`;
+                fsLast.className = isSuccess
+                    ? 'text-emerald-300 font-mono truncate block'
+                    : 'text-red-300 font-mono truncate block';
+            }
             if (!box || !txt || !badge) return;
             box.classList.remove('hidden');
             txt.textContent = `${rawText} → ${summaryText}`;
@@ -2845,6 +2653,7 @@
             adjustScanQty,
             startCameraScanner,
             stopCameraScanner,
+            syncFullscreenScannerHud,
             handleManualCodeSubmit,
             simulateQrScan,
             openBulkPrintModal,
