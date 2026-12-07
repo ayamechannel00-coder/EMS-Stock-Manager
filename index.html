@@ -174,8 +174,29 @@
          メインアプリケーション画面
     =========================================== -->
     <div id="app-shell" class="hidden flex-1 flex flex-col">
+        <!-- 共用端末・現在の操作者バー（最上部） -->
+        <div id="shared-operator-bar" class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-35">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-xs min-w-0">
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold shrink-0">
+                        <i class="fa-solid fa-mobile-screen-button mr-1"></i>共用端末操作中
+                    </span>
+                    <span class="text-slate-400 hidden sm:inline">現在の操作者：</span>
+                    <strong id="shared-operator-name" class="text-emerald-300 font-bold truncate">-</strong>
+                    <span id="shared-operator-id" class="text-slate-400 font-mono text-[11px] shrink-0"></span>
+                </div>
+                <div class="flex items-center gap-1.5 overflow-x-auto max-w-full py-0.5">
+                    <span class="text-[11px] text-slate-400 hidden md:inline mr-1 shrink-0">隊員切替:</span>
+                    <div id="quick-operator-chips" class="flex items-center gap-1.5"></div>
+                    <button type="button" onclick="openOperatorSwitchModal()" class="ml-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 border border-slate-700 shrink-0 transition-colors">
+                        一覧から選択
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- トップナビゲーションバー -->
-        <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <header class="bg-white border-b border-slate-200 sticky top-[41px] z-30 shadow-sm">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
                 <!-- ロゴ -->
                 <div class="flex items-center gap-3">
@@ -230,21 +251,21 @@
             <!-- ナビゲーションタブ -->
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100 overflow-x-auto">
                 <nav class="flex space-x-2 sm:space-x-6 py-2" aria-label="Tabs">
-                    <button onclick="switchView('scan')" id="nav-scan" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-red-600 text-white shadow-sm">
+                    <button onclick="switchView('scan')" id="nav-scan" data-view="scan" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-red-600 text-white shadow-sm">
                         <i class="fa-solid fa-qrcode"></i>
                         <span>QR自動出庫スキャン</span>
                     </button>
-                    <button onclick="switchView('inventory')" id="nav-inventory" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
+                    <button onclick="switchView('inventory')" id="nav-inventory" data-view="inventory" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
                         <i class="fa-solid fa-boxes-stacked"></i>
                         <span>在庫一覧</span>
                         <span id="nav-alert-count" class="bg-amber-500 text-white text-xs px-1.5 py-0.2 rounded-full">0</span>
                     </button>
-                    <button onclick="switchView('history')" id="nav-history" class="admin-only nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
+                    <button onclick="switchView('history')" id="nav-history" data-view="history" class="admin-only nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
                         <i class="fa-solid fa-clock-rotate-left"></i>
                         <span>出入庫・監査履歴 (管理者専用)</span>
                         <span id="nav-history-count" class="bg-slate-200 text-slate-700 text-xs px-1.5 py-0.2 rounded-full font-mono">0</span>
                     </button>
-                    <button onclick="switchView('users')" id="nav-users" class="admin-only nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
+                    <button onclick="switchView('users')" id="nav-users" data-view="users" class="admin-only nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
                         <i class="fa-solid fa-users-gear"></i>
                         <span>アカウント権限管理</span>
                     </button>
@@ -252,48 +273,89 @@
             </div>
         </header>
 
+        <!-- 管理者用クイック管理アクションバー（PC・スマホ両対応） -->
+        <div id="admin-quick-console" class="admin-only bg-red-50/90 border-b border-red-200/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold shrink-0">
+                        <i class="fa-solid fa-sliders mr-1"></i>管理者コンソール
+                    </span>
+                    <span id="admin-device-hint" class="text-red-900 font-medium truncate">PC・スマートフォンどちらからでも入庫・棚卸・QR発行・履歴調査が可能です</span>
+                </div>
+                <div class="flex items-center gap-1.5 overflow-x-auto max-w-full py-0.5">
+                    <button type="button" onclick="openItemModal()" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold whitespace-nowrap transition-colors">
+                        <i class="fa-solid fa-plus mr-1"></i>資機材登録
+                    </button>
+                    <button type="button" onclick="openQuickStockAdjustPicker()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold whitespace-nowrap transition-colors">
+                        <i class="fa-solid fa-clipboard-check mr-1"></i>入庫/棚卸
+                    </button>
+                    <button type="button" onclick="switchView('history')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-red-100 text-red-800 border border-red-300 font-bold whitespace-nowrap transition-colors">
+                        <i class="fa-solid fa-clock-rotate-left mr-1"></i>監査履歴
+                    </button>
+                    <button type="button" onclick="exportHistoryCSV()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold whitespace-nowrap transition-colors">
+                        <i class="fa-solid fa-file-csv mr-1"></i>CSV
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- メインコンテンツエリア -->
-        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-            <!-- 共通サマリーカード（ダッシュボードKPI） -->
-            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0">
-                        <i class="fa-solid fa-kit-medical"></i>
+        <main id="main-content-container" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 transition-all">
+                    <!-- 在庫テーブル（デスクトップ） & カード（モバイル対応） -->
+                    <div id="inventory-table-wrapper" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                        <th class="py-3.5 px-4">管理コード / QR</th>
+                                        <th class="py-3.5 px-4">資機材名 / カテゴリ</th>
+                                        <th class="py-3.5 px-4">保管場所</th>
+                                        <th class="py-3.5 px-4 text-center">現在在庫 / 発注点</th>
+                                        <th class="py-3.5 px-4">使用期限</th>
+                                        <th class="py-3.5 px-4 text-right">操作・履歴調査</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-tbody" class="divide-y divide-slate-100 text-sm">
+                                    <!-- JSで動的に描画 -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="inventory-empty" class="hidden py-12 text-center text-slate-500">
+                            <i class="fa-solid fa-box-open text-4xl text-slate-300 mb-2"></i>
+                            <p class="font-medium">条件に一致する資機材が見つかりません</p>
+                        </div>
                     </div>
-                    <div>
-                        <p class="text-xs font-medium text-slate-500">登録資機材数</p>
-                        <p class="text-2xl font-bold text-slate-900"><span id="kpi-total-items">0</span> <span class="text-xs font-normal text-slate-500">品目</span></p>
+
+                    <!-- スマホ管理用カードリスト（モバイル画面または「スマホ」レイアウト選択時に表示） -->
+                    <div id="inventory-mobile-cards" class="grid grid-cols-1 gap-3 md:hidden">
+                        <!-- JSで動的に描画 -->
                     </div>
                 </div>
+                    <!-- 監査履歴テーブル -->
+                    <div id="history-table-wrapper" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                                        <th class="py-3.5 px-4">日時 / ログID</th>
+                                        <th class="py-3.5 px-4">操作種別</th>
+                                        <th class="py-3.5 px-4">対象資機材</th>
+                                        <th class="py-3.5 px-4 text-center">数量変動</th>
+                                        <th class="py-3.5 px-4 text-center">在庫推移 (前 → 後)</th>
+                                        <th class="py-3.5 px-4">担当者 (権限)</th>
+                                        <th class="py-3.5 px-4">操作手段・理由メモ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="history-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                    <!-- JSで動的に描画 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
 
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4 cursor-pointer hover:border-amber-400 transition-colors" onclick="filterByAlert('low')">
-                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-slate-500">在庫低下 (発注点以下)</p>
-                        <p class="text-2xl font-bold text-amber-600"><span id="kpi-low-stock">0</span> <span class="text-xs font-normal text-slate-500">品目</span></p>
-                    </div>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4 cursor-pointer hover:border-red-400 transition-colors" onclick="filterByAlert('out')">
-                    <div class="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-xl shrink-0">
-                        <i class="fa-solid fa-circle-xmark"></i>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-slate-500">欠品中アイテム</p>
-                        <p class="text-2xl font-bold text-red-600"><span id="kpi-out-stock">0</span> <span class="text-xs font-normal text-slate-500">品目</span></p>
-                    </div>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4 cursor-pointer hover:border-purple-400 transition-colors" onclick="filterByAlert('expiry')">
-                    <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl shrink-0">
-                        <i class="fa-solid fa-calendar-xmark"></i>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-slate-500">使用期限間近 (30日以内)</p>
-                        <p class="text-2xl font-bold text-purple-600"><span id="kpi-expiring">0</span> <span class="text-xs font-normal text-slate-500">品目</span></p>
+                    <!-- スマホ管理用 監査履歴カードリスト -->
+                    <div id="history-mobile-cards" class="space-y-2.5 md:hidden">
+                        <!-- JSで動的に描画 -->
                     </div>
                 </div>
             </section>
@@ -323,6 +385,18 @@
                         </div>
 
                         <div class="p-4 sm:p-6 space-y-5">
+                            <!-- 操作者確認 & 出庫数量 & 事案メモ設定 -->
+                            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-solid fa-id-badge text-amber-600 text-sm"></i>
+                                    <span class="text-slate-700 font-medium">この出庫を記録する操作者：</span>
+                                    <strong id="scan-active-operator-label" class="text-slate-900 font-bold">-</strong>
+                                </div>
+                                <button type="button" onclick="openOperatorSwitchModal()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-800 font-bold border border-amber-300 transition-colors">
+                                    別の隊員に交代
+                                </button>
+                            </div>
+
                             <!-- 出庫数量 & 事案メモ設定 -->
                             <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                                 <div class="sm:col-span-5 flex items-center justify-between sm:justify-start gap-3">
@@ -824,12 +898,56 @@
     </div>
 
     <!-- ==========================================
+         モーダル 5: 共用スマホ操作者交代・選択モーダル
+    =========================================== -->
+    <div id="operator-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-users text-emerald-600"></i>
+                    操作する隊員を選択（交代）
+                </h3>
+                <button onclick="closeModal('operator-modal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-500">共用端末を操作する隊員を選んでください。選択した隊員名・IDがすべての出入庫履歴に記録されます。</p>
+                <div id="operator-modal-list" class="space-y-2 max-h-64 overflow-y-auto">
+                    <!-- JSで隊員一覧を描画 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
          JavaScript アプリケーションロジック
     =========================================== -->
     <script>
         // ==========================================
         // 1. 初期データ定義 & 日付ユーティリティ & LocalStorage永続化
         // ==========================================
+        function ensureGlobalHandlerStubs() {
+            const names = [
+                'quickLogin', 'switchAuthTab', 'handleAuthSubmit', 'switchRole',
+                'openQuickStockAdjustPicker', 'switchOperator', 'openOperatorSwitchModal',
+                'resetDemoData', 'logout', 'switchView', 'filterByAlert', 'adjustScanQty',
+                'startCameraScanner', 'stopCameraScanner', 'handleManualCodeSubmit',
+                'simulateQrScan', 'openBulkPrintModal', 'openItemModal', 'renderInventory',
+                'resetHistoryFilters', 'exportHistoryCSV', 'renderHistory', 'openAddUserModal',
+                'closeModal', 'simulateScanFromModal', 'handleItemFormSubmit',
+                'handleStockAdjustSubmit', 'updateAdjustFormUI', 'applyReasonPreset',
+                'handleAddUserSubmit', 'traceItemHistory', 'openStockModal', 'deleteItem',
+                'toggleUserRole'
+            ];
+            names.forEach((fnName) => {
+                if (typeof window[fnName] !== 'function') {
+                    window[fnName] = function () {};
+                }
+            });
+        }
+        ensureGlobalHandlerStubs();
+
         const STORAGE_KEYS = {
             INVENTORY: 'ems_stock_inventory_v2',
             HISTORY: 'ems_stock_history_v2',
@@ -838,6 +956,7 @@
         };
 
         let currentUser = null;
+        let currentViewName = 'scan';
         let authMode = 'login';
         let html5QrCode = null;
         let isScanning = false;
@@ -848,6 +967,7 @@
         let firebaseAppInstance = null;
         let firestoreDb = null;
         let firestoreUnsubscribers = [];
+        let detectedDeviceMode = 'desktop'; // 'desktop' | 'mobile'（ログイン端末から自動判定）
 
         const today = new Date();
 
@@ -1181,6 +1301,23 @@
         // ==========================================
         // 3. 監査ログ生成 & サウンド & トースト通知
         // ==========================================
+        let feedbackSynth = null;
+        let lastToneScheduleTime = 0;
+
+        function getFeedbackSynth() {
+            if (!feedbackSynth && typeof Tone !== 'undefined') {
+                feedbackSynth = new Tone.Synth({
+                    envelope: {
+                        attack: 0.005,
+                        decay: 0.06,
+                        sustain: 0,
+                        release: 0.08
+                    }
+                }).toDestination();
+            }
+            return feedbackSynth;
+        }
+
         function createAuditLog({ actionType, item, delta, beforeStock, afterStock, method, note }) {
             const now = new Date();
             const pad = (n) => String(n).padStart(2, '0');
@@ -1213,20 +1350,28 @@
 
         function playFeedbackSound(type) {
             try {
-                if (typeof Tone !== 'undefined') {
-                    if (Tone.context.state !== 'running') {
-                        Tone.start();
-                    }
-                    const synth = new Tone.Synth().toDestination();
-                    if (type === 'success') {
-                        synth.triggerAttackRelease("C6", "16n");
-                        setTimeout(() => synth.triggerAttackRelease("E6", "16n"), 80);
-                    } else if (type === 'error') {
-                        synth.triggerAttackRelease("A3", "8n");
-                    }
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context && Tone.context.state !== 'running') {
+                    Tone.start().catch(() => {});
+                }
+                const synth = getFeedbackSynth();
+                if (!synth) return;
+
+                const now = typeof Tone.now === 'function' ? Tone.now() : 0;
+                // 前回のスケジュール時刻より必ず厳密に未来の時刻を指定する
+                const baseTime = Math.max(now + 0.01, lastToneScheduleTime + 0.02);
+
+                if (type === 'success') {
+                    synth.triggerAttackRelease("C6", "16n", baseTime);
+                    const secondTime = baseTime + 0.08;
+                    synth.triggerAttackRelease("E6", "16n", secondTime);
+                    lastToneScheduleTime = secondTime + 0.06;
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease("A3", "8n", baseTime);
+                    lastToneScheduleTime = baseTime + 0.12;
                 }
             } catch (e) {
-                // 音声再生ブロック時は無視
+                // 連続再生時のタイミング競合や音声ブロック時は安全に無視
             }
         }
 
@@ -1291,6 +1436,7 @@
             const targetUser = users.find(u => u.role === role) || users[0];
             loginUser(targetUser);
         }
+        window.quickLogin = quickLogin;
 
         function handleAuthSubmit(e) {
             e.preventDefault();
@@ -1323,11 +1469,94 @@
 
         function loginUser(user) {
             currentUser = { ...user };
+            detectLoginDeviceMode();
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('hidden');
             updateRoleUI();
+            renderSharedOperatorBar();
             refreshAllViews();
-            showToast('ログイン成功', `${currentUser.name}（${currentUser.role === 'admin' ? '管理者' : '利用者'}）で開始しました`, 'info');
+            const deviceLabel = detectedDeviceMode === 'mobile' ? 'スマートフォン' : 'PC';
+            showToast('ログイン成功', `${currentUser.name}（${currentUser.role === 'admin' ? '管理者' : '利用者'}・${deviceLabel}表示）で開始しました`, 'info');
+        }
+
+        function switchOperator(userId) {
+            const target = users.find(u => u.id === userId);
+            if (!target) return;
+            currentUser = { ...target };
+            updateRoleUI();
+            renderSharedOperatorBar();
+            refreshAllViews();
+            closeModal('operator-modal');
+            showToast('操作者を交代しました', `現在の操作者：${target.name}（${target.id}）`, 'info');
+        }
+
+        function openOperatorSwitchModal() {
+            const listEl = document.getElementById('operator-modal-list');
+            if (!listEl) return;
+            listEl.innerHTML = users.map(u => {
+                const isCurrent = currentUser && currentUser.id === u.id;
+                const roleLabel = u.role === 'admin' ? '管理者' : '利用者';
+                const badgeClass = u.role === 'admin'
+                    ? 'bg-red-100 text-red-700'
+                    : 'bg-blue-100 text-blue-700';
+                return `
+                    <button type="button" onclick="switchOperator('${u.id}')"
+                        class="w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
+                            isCurrent
+                            ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500'
+                            : 'bg-white border-slate-200 hover:border-slate-400 hover:bg-slate-50'
+                        }">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-slate-900">${u.name}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${badgeClass}">${roleLabel}</span>
+                            </div>
+                            <span class="text-[11px] font-mono text-slate-500">${u.id} ・ ${u.email}</span>
+                        </div>
+                        ${isCurrent
+                            ? '<span class="text-xs font-bold text-emerald-700 flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> 使用中</span>'
+                            : '<span class="text-xs font-bold text-slate-500">選択</span>'
+                        }
+                    </button>
+                `;
+            }).join('');
+            document.getElementById('operator-modal').classList.remove('hidden');
+        }
+
+        function renderSharedOperatorBar() {
+            const nameEl = document.getElementById('shared-operator-name');
+            const idEl = document.getElementById('shared-operator-id');
+            const scanLabelEl = document.getElementById('scan-active-operator-label');
+            const chipsEl = document.getElementById('quick-operator-chips');
+
+            if (currentUser) {
+                if (nameEl) nameEl.textContent = currentUser.name;
+                if (idEl) idEl.textContent = `(${currentUser.id})`;
+                if (scanLabelEl) {
+                    const roleText = currentUser.role === 'admin' ? '管理者' : '利用者';
+                    scanLabelEl.textContent = `${currentUser.name}（${roleText} / ${currentUser.id}）`;
+                }
+            }
+
+            if (chipsEl) {
+                chipsEl.innerHTML = users.map(u => {
+                    const active = currentUser && currentUser.id === u.id;
+                    const shortName = u.name.split(' ')[0];
+                    return `
+                        <button type="button" onclick="switchOperator('${u.id}')" title="${u.name} (${u.id}) に交代"
+                            aria-pressed="${active}"
+                            class="px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all border inline-flex items-center gap-1.5 ${
+                                active
+                                ? 'bg-emerald-400 text-slate-950 border-emerald-200 ring-2 ring-emerald-300/70 shadow-sm scale-[1.02]'
+                                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white'
+                            }">
+                            ${active ? '<i class="fa-solid fa-user-check text-[11px]"></i>' : '<i class="fa-regular fa-user text-[11px] opacity-70"></i>'}
+                            <span>${shortName}</span>
+                            ${active ? '<span class="text-[10px] bg-slate-950/15 px-1.5 py-0.2 rounded font-extrabold">選択中</span>' : ''}
+                        </button>
+                    `;
+                }).join('');
+            }
         }
 
         function logout() {
@@ -1348,9 +1577,85 @@
             refreshAllViews();
             showToast(
                 '権限モード切替',
-                newRole === 'admin' ? '管理者モードに切り替えました（全機能が有効です）' : '利用者モードに切り替えました（出庫スキャン・照会専用）',
+                newRole === 'admin' ? '管理者モードに切り替えました（PC・スマホ両対応の管理機能が有効です）' : '利用者モードに切り替えました（出庫スキャン・照会専用）',
                 'info'
             );
+        }
+
+        function detectLoginDeviceMode() {
+            const ua = navigator.userAgent || '';
+            const isMobileUA = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+            const isSmallViewport = window.innerWidth < 768;
+            const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && isSmallViewport);
+            detectedDeviceMode = (isMobileUA || isSmallViewport || hasTouch) ? 'mobile' : 'desktop';
+            return detectedDeviceMode;
+        }
+
+        function applyAutoDeviceLayout() {
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            const mode = isAdmin ? detectLoginDeviceMode() : 'desktop';
+
+            const mainEl = document.getElementById('main-content-container');
+            const hintEl = document.getElementById('admin-device-hint');
+            const tableWrappers = [
+                document.getElementById('inventory-table-wrapper'),
+                document.getElementById('history-table-wrapper')
+            ];
+            const mobileCardLists = [
+                document.getElementById('inventory-mobile-cards'),
+                document.getElementById('history-mobile-cards')
+            ];
+
+            if (mainEl) {
+                mainEl.classList.remove('max-w-7xl', 'max-w-md');
+                if (isAdmin && mode === 'mobile') {
+                    mainEl.classList.add('max-w-md');
+                } else {
+                    mainEl.classList.add('max-w-7xl');
+                }
+            }
+
+            tableWrappers.forEach(w => {
+                if (!w) return;
+                w.classList.remove('hidden', 'block', 'md:block');
+                if (isAdmin && mode === 'mobile') {
+                    w.classList.add('hidden');
+                } else if (isAdmin && mode === 'desktop') {
+                    w.classList.add('block');
+                } else {
+                    w.classList.add('hidden', 'md:block');
+                }
+            });
+
+            mobileCardLists.forEach(c => {
+                if (!c) return;
+                c.classList.remove('hidden', 'block', 'md:hidden');
+                if (isAdmin && mode === 'mobile') {
+                    c.classList.add('block');
+                } else if (isAdmin && mode === 'desktop') {
+                    c.classList.add('hidden');
+                } else {
+                    c.classList.add('block', 'md:hidden');
+                }
+            });
+
+            if (hintEl) {
+                if (mode === 'mobile') {
+                    hintEl.textContent = 'スマートフォン端末を自動認識：モバイル管理カードビューで表示中';
+                } else {
+                    hintEl.textContent = 'PC端末を自動認識：デスクトップ管理テーブルビューで表示中';
+                }
+            }
+        }
+
+        function openQuickStockAdjustPicker() {
+            if (!requireAdminPermission('在庫入庫・棚卸差異修正')) return;
+            if (inventory.length === 0) {
+                showToast('対象資機材なし', '先に資機材を登録してください。', 'warning');
+                return;
+            }
+            const lowOrOut = inventory.find(i => i.stock <= i.minStock) || inventory[0];
+            openStockModal(lowOrOut.id);
         }
 
         function updateRoleUI() {
@@ -1364,6 +1669,7 @@
             const badge = document.getElementById('header-role-badge');
             const btnAdmin = document.getElementById('role-btn-admin');
             const btnUser = document.getElementById('role-btn-user');
+            const mainEl = document.getElementById('main-content-container');
 
             if (isAdmin) {
                 if (badge) {
@@ -1372,7 +1678,21 @@
                 }
                 if (btnAdmin) btnAdmin.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-red-600 text-white shadow-xs';
                 if (btnUser) btnUser.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+                document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+                applyAutoDeviceLayout();
+            } else {
+                if (badge) {
+                    badge.textContent = '利用者モード';
+                    badge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-700';
+                }
+                if (btnAdmin) btnAdmin.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+                if (btnUser) btnUser.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-blue-600 text-white shadow-xs';
                 document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
+                applyAutoDeviceLayout();
+                if (mainEl) {
+                    mainEl.classList.remove('max-w-md');
+                    mainEl.classList.add('max-w-7xl');
+                }
 
                 const adminViews = ['view-history', 'view-users'];
                 const isViewingAdminTab = adminViews.some(id => {
@@ -1381,8 +1701,25 @@
                 });
                 if (isViewingAdminTab) {
                     switchView('scan');
+                    return;
                 }
             }
+            applyTabStyles(currentViewName);
+        }
+
+        function applyTabStyles(activeViewName) {
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            const activeClass = isAdmin
+                ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-red-600 text-white shadow-sm ring-2 ring-red-200'
+                : 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-blue-600 text-white shadow-sm ring-2 ring-blue-200';
+            const inactiveClass = isAdmin
+                ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-red-50 hover:text-red-700'
+                : 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-blue-50 hover:text-blue-700';
+
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                const tabView = tab.dataset.view || tab.id.replace('nav-', '');
+                tab.className = (tabView === activeViewName) ? activeClass : inactiveClass;
+            });
         }
 
         // ==========================================
@@ -1395,17 +1732,12 @@
                 return;
             }
 
+            currentViewName = viewName;
             document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
             const targetView = document.getElementById(`view-${viewName}`);
             if (targetView) targetView.classList.remove('hidden');
 
-            document.querySelectorAll('.nav-tab').forEach(tab => {
-                tab.className = 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100';
-            });
-            const activeTab = document.getElementById(`nav-${viewName}`);
-            if (activeTab) {
-                activeTab.className = 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-red-600 text-white shadow-sm';
-            }
+            applyTabStyles(viewName);
 
             if (viewName !== 'scan' && isScanning) {
                 stopCameraScanner();
@@ -1980,6 +2312,7 @@
 
         function refreshAllViews() {
             updateKPIs();
+            renderSharedOperatorBar();
             renderSimulatorButtons();
             renderRecentScans();
             renderInventory();
@@ -2080,6 +2413,7 @@
         function renderInventory() {
             const tbody = document.getElementById('inventory-tbody');
             const emptyBox = document.getElementById('inventory-empty');
+            const mobileCards = document.getElementById('inventory-mobile-cards');
             if (!tbody || !emptyBox) return;
 
             const search = (document.getElementById('search-input')?.value || '').toLowerCase();
@@ -2100,10 +2434,78 @@
 
             if (filtered.length === 0) {
                 tbody.innerHTML = '';
+                if (mobileCards) mobileCards.innerHTML = '';
                 emptyBox.classList.remove('hidden');
                 return;
             }
             emptyBox.classList.add('hidden');
+
+            if (mobileCards) {
+                mobileCards.innerHTML = filtered.map(item => {
+                    const isOut = item.stock === 0;
+                    const isLow = item.stock > 0 && item.stock <= item.minStock;
+                    const expSoon = isExpiringSoon(item.expiry);
+                    const statusChip = isOut
+                        ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-700">欠品中</span>'
+                        : (isLow
+                            ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">在庫低下</span>'
+                            : '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-700">正常</span>');
+
+                    return `
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-mono text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${item.code}</span>
+                                        ${statusChip}
+                                        <span class="text-[11px] text-slate-500">${item.category}</span>
+                                    </div>
+                                    <h4 class="font-bold text-slate-900 text-sm mt-1">${item.name}</h4>
+                                </div>
+                                <button onclick="openQrModal('${item.id}')" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-red-100 text-slate-700 hover:text-red-600 flex items-center justify-center shrink-0 border border-slate-200">
+                                    <i class="fa-solid fa-qrcode"></i>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block">現在在庫</span>
+                                    <strong class="font-mono text-sm ${isOut ? 'text-red-600' : (isLow ? 'text-amber-600' : 'text-slate-900')}">${item.stock}${item.unit}</strong>
+                                    <span class="text-[10px] text-slate-400 block">発注点:${item.minStock}</span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block">保管場所</span>
+                                    <span class="font-medium text-slate-700 line-clamp-2">${item.location}</span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block">使用期限</span>
+                                    <span class="${expSoon ? 'font-bold text-purple-700' : 'text-slate-700'}">${item.expiry || '-'}</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                                <button onclick="simulateQrScan('${item.code}')" ${isOut ? 'disabled' : ''}
+                                    class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all ${
+                                        isOut ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-red-600 hover:bg-red-700 text-white'
+                                    }">
+                                    -1 出庫
+                                </button>
+                                ${isAdmin ? `
+                                    <button onclick="openStockModal('${item.id}')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white">
+                                        入庫/棚卸
+                                    </button>
+                                    <button onclick="traceItemHistory('${item.id}')" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        履歴
+                                    </button>
+                                    <button onclick="openItemModal('${item.id}')" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">
+                                        編集
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
 
             tbody.innerHTML = filtered.map(item => {
                 const isOut = item.stock === 0;
@@ -2217,6 +2619,7 @@
         function renderHistory() {
             populateHistoryFilterOptions();
             const tbody = document.getElementById('history-tbody');
+            const mobileCards = document.getElementById('history-mobile-cards');
             if (!tbody) return;
             const filtered = getFilteredHistoryLogs();
 
@@ -2250,7 +2653,36 @@
 
             if (filtered.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="7" class="py-12 text-center text-slate-400 text-sm">指定された検索条件に一致する監査履歴ログはありません</td></tr>';
+                if (mobileCards) {
+                    mobileCards.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">該当する監査履歴ログはありません</div>';
+                }
                 return;
+            }
+
+            if (mobileCards) {
+                mobileCards.innerHTML = filtered.map(h => {
+                    const deltaColor = h.delta < 0 ? 'text-red-600 bg-red-50 border-red-200' : (h.delta > 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-slate-600 bg-slate-100 border-slate-200');
+                    const deltaText = h.delta > 0 ? `+${h.delta}` : `${h.delta}`;
+                    return `
+                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded font-bold text-[11px] bg-slate-100 text-slate-800">${h.actionType}</span>
+                                <span class="font-mono text-[10px] text-slate-400">${h.timestamp}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="font-bold text-slate-900 truncate">${h.itemName}</p>
+                                    <p class="text-[11px] text-slate-500 truncate">${h.userName} (${h.userId})</p>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <span class="font-mono font-bold px-2 py-0.5 rounded border ${deltaColor}">${deltaText}</span>
+                                    <span class="block font-mono text-[11px] text-slate-600 mt-0.5">${h.beforeStock} → ${h.afterStock}</span>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">[${h.method}] ${h.note}</p>
+                        </div>
+                    `;
+                }).join('');
             }
 
             tbody.innerHTML = filtered.map(h => {
@@ -2327,6 +2759,9 @@
             switchAuthTab,
             handleAuthSubmit,
             switchRole,
+            openQuickStockAdjustPicker,
+            switchOperator,
+            openOperatorSwitchModal,
             resetDemoData,
             logout,
             switchView,
@@ -2359,7 +2794,14 @@
         Object.assign(window, globalHandlers);
 
         function bootstrapApp() {
-            initFirebaseFromSavedConfig();
+            try {
+                ensureGlobalHandlerStubs();
+                Object.assign(window, globalHandlers);
+                detectLoginDeviceMode();
+                initFirebaseFromSavedConfig();
+            } catch (err) {
+                console.warn('Bootstrap warning:', err);
+            }
         }
 
         if (document.readyState === 'loading') {
@@ -2367,6 +2809,17 @@
         } else {
             bootstrapApp();
         }
+
+        window.addEventListener('resize', () => {
+            if (!currentUser) return;
+            const prev = detectedDeviceMode;
+            const next = detectLoginDeviceMode();
+            if (prev !== next) {
+                applyAutoDeviceLayout();
+                renderInventory();
+                renderHistory();
+            }
+        });
     </script>
 </body>
 </html>
