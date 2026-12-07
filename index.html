@@ -484,7 +484,11 @@
                             </h2>
                             <span id="history-active-item-banner" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="clearHistoryLogs()" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold flex items-center gap-1.5 transition-colors">
+                                <i class="fa-solid fa-trash-can"></i>
+                                <span>履歴削除</span>
+                            </button>
                             <button type="button" onclick="resetHistoryFilters()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
                                 フィルター解除
                             </button>
@@ -892,7 +896,7 @@
                 'startCameraScanner', 'stopCameraScanner', 'syncFullscreenScannerHud',
                 'handleManualCodeSubmit', 'simulateQrScan', 'openBulkPrintModal',
                 'openQrModal', 'openItemModal', 'renderInventory',
-                'resetHistoryFilters', 'exportHistoryCSV', 'renderHistory',
+                'resetHistoryFilters', 'clearHistoryLogs', 'exportHistoryCSV', 'renderHistory',
                 'openAddUserModal', 'closeModal', 'handleItemFormSubmit',
                 'handleStockAdjustSubmit', 'updateAdjustFormUI', 'applyReasonPreset',
                 'handleAddUserSubmit', 'traceItemHistory', 'openStockModal',
@@ -938,6 +942,7 @@
         let firestoreDb = null;
         let firestoreUnsubscribers = [];
         let detectedDeviceMode = 'desktop';
+        let historyClearedSession = false;
 
         function formatDateOffset(daysOffset) {
             const d = new Date();
@@ -979,14 +984,16 @@
             });
         }
 
+        // 過去に入力した履歴は残さない（起動時に履歴ストレージを空で初期化）
         function loadStateFromStorage() {
             try {
+                localStorage.removeItem(STORAGE_KEYS.HISTORY);
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
                 const savedInv = localStorage.getItem(STORAGE_KEYS.INVENTORY);
-                const savedHist = localStorage.getItem(STORAGE_KEYS.HISTORY);
                 const savedUsers = localStorage.getItem(STORAGE_KEYS.USERS);
                 return {
                     inventory: savedInv ? JSON.parse(savedInv) : [],
-                    historyLogs: savedHist ? JSON.parse(savedHist) : [],
+                    historyLogs: [],
                     users: savedUsers ? enforceSingleAdminRule(JSON.parse(savedUsers)) : []
                 };
             } catch (e) {
@@ -1089,6 +1096,12 @@
 
                 const logsCol = fsMod.collection(firestoreDb, 'audit_logs');
                 const unsubLogs = fsMod.onSnapshot(logsCol, (snapshot) => {
+                    if (!historyClearedSession && historyLogs.length === 0) {
+                        historyLogs = [];
+                        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
+                        refreshAllViews();
+                        return;
+                    }
                     const cloudLogs = [];
                     snapshot.forEach(doc => cloudLogs.push({ id: doc.id, ...doc.data() }));
                     cloudLogs.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
@@ -1221,6 +1234,7 @@
                 note: note || '-'
             };
 
+            historyClearedSession = true;
             historyLogs.unshift(logEntry);
             saveStateToStorage();
             return logEntry;
@@ -2385,6 +2399,37 @@
             showToast('アカウント削除完了', `${target.name}（${target.id}）を削除しました。`, 'info');
         }
 
+        async function clearHistoryLogs() {
+            if (!requireAdminPermission('出入庫・監査履歴の削除')) return;
+            if (historyLogs.length === 0) {
+                showToast('履歴なし', '削除する出入庫・監査履歴はありません。', 'info');
+                return;
+            }
+            const ok = window.confirm(`現在表示中の出入庫・監査履歴（全${historyLogs.length}件）を削除しますか？\n※ 在庫数および隊員アカウント情報は保持されます。`);
+            if (!ok) return;
+
+            const prevLogs = [...historyLogs];
+            historyClearedSession = true;
+            historyLogs = [];
+            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
+
+            if (isCloudMode && firestoreDb) {
+                try {
+                    const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                    for (const log of prevLogs) {
+                        if (log && log.id) {
+                            await fsMod.deleteDoc(fsMod.doc(firestoreDb, 'audit_logs', String(log.id)));
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Firestore audit_logs clear warning:', e);
+                }
+            }
+
+            refreshAllViews();
+            showToast('履歴削除完了', '出入庫・監査履歴を削除しました。', 'success');
+        }
+
         function renderUsers() {
             const tbody = document.getElementById('users-tbody');
             if (!tbody) return;
@@ -2937,6 +2982,7 @@
             openItemModal,
             renderInventory,
             resetHistoryFilters,
+            clearHistoryLogs,
             exportHistoryCSV,
             renderHistory,
             openAddUserModal,
@@ -2964,6 +3010,8 @@
             try {
                 ensureGlobalHandlerStubs();
                 Object.assign(window, globalHandlers);
+                historyLogs = [];
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
                 users = enforceSingleAdminRule(users);
                 refreshRegisterRoleOptions();
                 detectLoginDeviceMode();
