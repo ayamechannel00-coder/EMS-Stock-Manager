@@ -105,39 +105,6 @@
             </div>
 
             <div class="p-6 space-y-6">
-                <!-- クイックログイン（ワンクリックデモ切替） -->
-                <div>
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">クイックログイン（デモ用アカウント）</span>
-                        <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">即時体験可能</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button onclick="quickLogin('admin')" class="flex flex-col items-start p-4 rounded-xl border-2 border-slate-200 hover:border-red-500 hover:bg-red-50/50 transition-all text-left group">
-                            <div class="flex items-center justify-between w-full mb-1">
-                                <span class="bg-red-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-md">管理者 (Admin)</span>
-                                <i class="fa-solid fa-arrow-right text-slate-400 group-hover:text-red-600 transition-colors"></i>
-                            </div>
-                            <span class="font-bold text-slate-800 text-base mt-1">佐藤 健一 隊長</span>
-                            <span class="text-xs text-slate-500 mt-0.5">資機材登録・QR発行・入庫・ログ管理</span>
-                        </button>
-
-                        <button onclick="quickLogin('user')" class="flex flex-col items-start p-4 rounded-xl border-2 border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 transition-all text-left group">
-                            <div class="flex items-center justify-between w-full mb-1">
-                                <span class="bg-blue-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-md">利用者 (隊員)</span>
-                                <i class="fa-solid fa-arrow-right text-slate-400 group-hover:text-blue-600 transition-colors"></i>
-                            </div>
-                            <span class="font-bold text-slate-800 text-base mt-1">鈴木 翔太 救急救命士</span>
-                            <span class="text-xs text-slate-500 mt-0.5">QR自動出庫スキャン・在庫照会</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="relative flex py-1 items-center">
-                    <div class="flex-grow border-t border-slate-200"></div>
-                    <span class="flex-shrink mx-4 text-xs text-slate-400">またはアカウント情報でログイン / 新規登録</span>
-                    <div class="flex-grow border-t border-slate-200"></div>
-                </div>
-
                 <!-- 通常ログイン・新規登録フォーム -->
                 <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
                     <div class="flex rounded-lg bg-slate-100 p-1">
@@ -161,12 +128,12 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">職員ID / メールアドレス</label>
-                        <input type="text" id="auth-email" required value="sato.admin@ems.local" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm">
+                        <input type="text" id="auth-email" required placeholder="例：admin@ems.local" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">パスワード</label>
-                        <input type="password" id="auth-password" required value="password123" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm">
+                        <input type="password" id="auth-password" required placeholder="パスワードを入力" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm">
                     </div>
 
                     <button type="submit" id="auth-submit-btn" class="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
@@ -242,13 +209,9 @@
                             <span id="server-status-text">ローカル保存</span>
                         </div>
                         <div class="text-right hidden md:block">
-                            <div id="current-user-name" class="text-xs font-bold text-slate-800">佐藤 健一 隊長</div>
-                            <div id="current-user-id" class="text-[10px] text-slate-500">ID: EMS-001</div>
+                            <div id="current-user-name" class="text-xs font-bold text-slate-800">-</div>
+                            <div id="current-user-id" class="text-[10px] text-slate-500">-</div>
                         </div>
-                        <button onclick="resetDemoData()" title="デモデータを初期状態に戻す" class="admin-only p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-colors text-xs font-bold flex items-center gap-1">
-                            <i class="fa-solid fa-rotate-left"></i>
-                            <span class="hidden lg:inline">初期化</span>
-                        </button>
                         <button onclick="logout()" title="ログアウト / アカウント切替" class="p-2.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors">
                             <i class="fa-solid fa-right-from-bracket"></i>
                         </button>
@@ -330,7 +293,7 @@
                         </div>
                         <div id="inventory-empty" class="hidden py-12 text-center text-slate-500">
                             <i class="fa-solid fa-box-open text-4xl text-slate-300 mb-2"></i>
-                            <p class="font-medium">条件に一致する資機材が見つかりません</p>
+                            <p class="font-medium">登録済みの資機材がありません</p>
                         </div>
                     </div>
 
@@ -372,7 +335,7 @@
                  VIEW 1: QR自動出庫スキャン画面 (利用者・管理者共通)
             =========================================== -->
             <div id="view-scan" class="view-section grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- 左カラム：カメラリーダー & シミュレーター -->
+                <!-- 左カラム：カメラリーダー -->
                 <div class="lg:col-span-7 space-y-4">
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
@@ -429,7 +392,7 @@
                                         <i class="fa-solid fa-qrcode text-2xl text-red-500"></i>
                                     </div>
                                     <p id="scanner-status-text" class="font-bold text-sm mb-1">カメラは現在待機中です</p>
-                                    <p class="text-xs text-slate-400 max-w-xs mb-4">下のボタンからカメラを起動するか、右側のシミュレーターで即座にQR読取をテストできます。</p>
+                                    <p class="text-xs text-slate-400 max-w-xs mb-4">下のボタンからカメラを起動して資機材ラベルのQRコードを読み取ってください。</p>
                                     <button onclick="startCameraScanner()" id="btn-start-camera" class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-xl shadow-lg transition-all flex items-center gap-2">
                                         <i class="fa-solid fa-video"></i>
                                         <span>カメラを起動してスキャン</span>
@@ -474,17 +437,14 @@
                 <div class="inline-block px-2.5 py-0.5 bg-red-600 text-white text-[10px] font-bold rounded tracking-wider">EMS INVENTORY QR</div>
                 <h4 id="qr-modal-name" class="font-bold text-base text-slate-900">資機材名</h4>
                 <div id="qrcode-canvas" class="flex justify-center p-3 bg-white border-2 border-slate-900 rounded-xl w-fit mx-auto"></div>
-                <p id="qr-modal-code" class="font-mono font-bold text-sm text-slate-800 tracking-wider">EMS-001</p>
+                <p id="qr-modal-code" class="font-mono font-bold text-sm text-slate-800 tracking-wider">-</p>
                 <div class="text-xs text-slate-500 border-t border-slate-100 pt-2 flex justify-between">
                     <span>保管: <strong id="qr-modal-location" class="text-slate-700">-</strong></span>
                     <span>期限: <strong id="qr-modal-expiry" class="text-slate-700">-</strong></span>
                 </div>
             </div>
             <div class="p-4 bg-slate-50 border-t border-slate-100 flex gap-2 no-print">
-                <button type="button" onclick="simulateScanFromModal()" class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-xs">
-                    テスト出庫 (-1)
-                </button>
-                <button type="button" onclick="window.print()" class="flex-1 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5">
+                <button type="button" onclick="window.print()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-print"></i>
                     <span>ラベルを印刷</span>
                 </button>
@@ -528,11 +488,11 @@
                 <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">現在在庫 *</label>
-                        <input type="number" id="item-stock" required min="0" value="5" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+                        <input type="number" id="item-stock" required min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">発注点 (警告基準) *</label>
-                        <input type="number" id="item-min-stock" required min="0" value="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <input type="number" id="item-min-stock" required min="0" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">単位 *</label>
@@ -575,12 +535,12 @@
                 <input type="hidden" id="adjust-item-id">
                 <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex items-center justify-between">
                     <div>
-                        <p class="text-xs font-mono text-slate-500" id="adjust-item-code">EMS-AIR-001</p>
-                        <p class="font-bold text-slate-900 text-sm sm:text-base" id="adjust-item-name">BVM（バッグバルブマスク）</p>
+                        <p class="text-xs font-mono text-slate-500" id="adjust-item-code">-</p>
+                        <p class="font-bold text-slate-900 text-sm sm:text-base" id="adjust-item-name">-</p>
                     </div>
                     <div class="text-right">
                         <span class="text-[11px] text-slate-500 block">現在の帳簿在庫</span>
-                        <span id="adjust-current-stock" class="font-bold text-lg text-blue-600">5</span>
+                        <span id="adjust-current-stock" class="font-bold text-lg text-blue-600">0</span>
                     </div>
                 </div>
 
@@ -595,7 +555,7 @@
 
                 <div>
                     <label id="adjust-amount-label" class="block text-xs font-bold text-slate-700 mb-1">入庫する数量 *</label>
-                    <input type="number" id="adjust-amount" required min="0" value="5" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-base font-bold">
+                    <input type="number" id="adjust-amount" required min="0" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-base font-bold">
                 </div>
 
                 <div>
@@ -609,7 +569,7 @@
                         <option value="他救急隊への融通・移管">他救急隊への融通・移管</option>
                     </select>
                     <label class="block text-xs font-bold text-slate-700 mb-1">詳細な理由・備考メモ（監査ログに記録） *</label>
-                    <input type="text" id="adjust-note" required placeholder="例：実棚卸にて実数4個を確認したため差異修正" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    <input type="text" id="adjust-note" required placeholder="例：実棚卸にて実数を確認したため差異修正" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                 </div>
 
                 <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
@@ -735,17 +695,17 @@
     =========================================== -->
     <script>
         // ==========================================
-        // 1. 初期データ定義 & 日付ユーティリティ & LocalStorage永続化
+        // 1. データ定義 & 日付ユーティリティ & LocalStorage永続化
         // ==========================================
         function ensureGlobalHandlerStubs() {
             const names = [
-                'quickLogin', 'switchAuthTab', 'handleAuthSubmit', 'switchRole',
+                'switchAuthTab', 'handleAuthSubmit', 'switchRole',
                 'openQuickStockAdjustPicker', 'switchOperator', 'openOperatorSwitchModal',
-                'resetDemoData', 'logout', 'switchView', 'filterByAlert', 'adjustScanQty',
+                'logout', 'switchView', 'filterByAlert', 'adjustScanQty',
                 'startCameraScanner', 'stopCameraScanner', 'handleManualCodeSubmit',
                 'simulateQrScan', 'openBulkPrintModal', 'openQrModal', 'openItemModal', 'renderInventory',
                 'resetHistoryFilters', 'exportHistoryCSV', 'renderHistory', 'openAddUserModal',
-                'closeModal', 'simulateScanFromModal', 'handleItemFormSubmit',
+                'closeModal', 'handleItemFormSubmit',
                 'handleStockAdjustSubmit', 'updateAdjustFormUI', 'applyReasonPreset',
                 'handleAddUserSubmit', 'traceItemHistory', 'openStockModal', 'deleteItem',
                 'toggleUserRole'
@@ -759,9 +719,9 @@
         ensureGlobalHandlerStubs();
 
         const STORAGE_KEYS = {
-            INVENTORY: 'ems_stock_inventory_v2',
-            HISTORY: 'ems_stock_history_v2',
-            USERS: 'ems_stock_users_v2',
+            INVENTORY: 'ems_stock_inventory_prod_v1',
+            HISTORY: 'ems_stock_history_prod_v1',
+            USERS: 'ems_stock_users_prod_v1',
             FIREBASE_CFG: 'ems_stock_firebase_config_v1'
         };
 
@@ -777,7 +737,7 @@
         let firebaseAppInstance = null;
         let firestoreDb = null;
         let firestoreUnsubscribers = [];
-        let detectedDeviceMode = 'desktop'; // 'desktop' | 'mobile'（ログイン端末から自動判定）
+        let detectedDeviceMode = 'desktop';
 
         const today = new Date();
 
@@ -790,65 +750,21 @@
             return `${y}-${m}-${day}`;
         }
 
-        function formatLogDateOffset(daysOffset, timeStr) {
-            const d = new Date();
-            d.setDate(d.getDate() + daysOffset);
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}/${m}/${day} ${timeStr}`;
-        }
-
-        const defaultUsers = [
-            { id: 'EMS-001', name: '佐藤 健一 隊長', email: 'sato.admin@ems.local', role: 'admin' },
-            { id: 'EMS-002', name: '鈴木 翔太 救急救命士', email: 'suzuki.ems@ems.local', role: 'user' },
-            { id: 'EMS-003', name: '高橋 美咲 救急救命士', email: 'takahashi.ems@ems.local', role: 'user' },
-            { id: 'EMS-004', name: '伊藤 大輔 機関員', email: 'ito.ems@ems.local', role: 'user' }
-        ];
-
-        const defaultInventory = [
-            { id: '1', code: 'EMS-AIR-001', name: 'BVM（バッグバルブマスク）成人用', category: '気道管理・呼吸', stock: 6, minStock: 3, unit: 'セット', location: '救急車1号 資機材庫A', expiry: formatDateOffset(420) },
-            { id: '2', code: 'EMS-CIR-002', name: 'AED除細動電極パッド（成人・小児兼用）', category: '循環・止血', stock: 2, minStock: 3, unit: '組', location: '救急車1号 AEDバッグ', expiry: formatDateOffset(18) },
-            { id: '3', code: 'EMS-AIR-003', name: 'ラリンゲアルチューブ #4（成人用）', category: '気道管理・呼吸', stock: 4, minStock: 2, unit: '本', location: '気道管理バッグ内', expiry: formatDateOffset(310) },
-            { id: '4', code: 'EMS-CIR-004', name: 'CAT 止血帯（ターニケット）', category: '循環・止血', stock: 5, minStock: 2, unit: '本', location: '外傷対応ポーチ', expiry: formatDateOffset(800) },
-            { id: '5', code: 'EMS-TRA-005', name: 'アジャスタブル ネックカラー（成人用）', category: '外傷・固定', stock: 3, minStock: 2, unit: '個', location: '救急車1号 後部ラック', expiry: formatDateOffset(600) },
-            { id: '6', code: 'EMS-INF-006', name: 'サージカルマスク（高密度フィルタ・50枚入）', category: '感染防護・その他', stock: 12, minStock: 5, unit: '箱', location: '感染防護ボックス', expiry: formatDateOffset(500) },
-            { id: '7', code: 'EMS-DRG-007', name: '生理食塩水 500ml ソフトバッグ', category: '薬剤・輸液', stock: 8, minStock: 4, unit: '本', location: '輸液・薬剤保冷庫', expiry: formatDateOffset(25) },
-            { id: '8', code: 'EMS-MON-008', name: 'パルスオキシメータ ディスポプローブ', category: '気道管理・呼吸', stock: 0, minStock: 5, unit: '枚', location: '生体モニター横ポケット', expiry: formatDateOffset(240) },
-            { id: '9', code: 'EMS-DRG-009', name: 'アドレナリン 0.1%注 1mg シリンジ', category: '薬剤・輸液', stock: 4, minStock: 2, unit: '筒', location: '特定行為薬剤ボックス', expiry: formatDateOffset(190) },
-            { id: '10', code: 'EMS-INF-010', name: 'ニトリル製 救急用ディスポグローブ (L)', category: '感染防護・その他', stock: 2, minStock: 4, unit: '箱', location: '車内壁面ディスペンサー', expiry: formatDateOffset(365) }
-        ];
-
-        const defaultHistoryLogs = [
-            { id: 'LOG-20261207-015', timestamp: formatLogDateOffset(0, '09:42:18'), actionType: 'QR出庫', itemId: '8', itemCode: 'EMS-MON-008', itemName: 'パルスオキシメータ ディスポプローブ', category: '気道管理・呼吸', delta: -1, beforeStock: 1, afterStock: 0, userName: '鈴木 翔太 救急救命士', userRole: 'user', userId: 'EMS-002', method: 'QRカメラ読み取り', note: '救急出動 #414（呼吸苦事案）にて使用' },
-            { id: 'LOG-20261207-014', timestamp: formatLogDateOffset(0, '08:35:10'), actionType: '棚卸修正', itemId: '10', itemCode: 'EMS-INF-010', itemName: 'ニトリル製 救急用ディスポグローブ (L)', category: '感染防護・その他', delta: -1, beforeStock: 3, afterStock: 2, userName: '佐藤 健一 隊長', userRole: 'admin', userId: 'EMS-001', method: '棚卸調整', note: '朝点検・実棚卸による帳簿差異補正（前夜勤帯での未スキャン使用分を反映）' },
-            { id: 'LOG-20261207-013', timestamp: formatLogDateOffset(0, '08:15:44'), actionType: '入庫・補充', itemId: '1', itemCode: 'EMS-AIR-001', itemName: 'BVM（バッグバルブマスク）成人用', category: '気道管理・呼吸', delta: 2, beforeStock: 4, afterStock: 6, userName: '佐藤 健一 隊長', userRole: 'admin', userId: 'EMS-001', method: '画面操作', note: '定期補充納品（ロット確認済）' },
-            { id: 'LOG-20261206-012', timestamp: formatLogDateOffset(-1, '22:18:05'), actionType: 'QR出庫', itemId: '2', itemCode: 'EMS-CIR-002', itemName: 'AED除細動電極パッド（成人・小児兼用）', category: '循環・止血', delta: -1, beforeStock: 3, afterStock: 2, userName: '高橋 美咲 救急救命士', userRole: 'user', userId: 'EMS-003', method: 'QRカメラ読み取り', note: '救急出動 #411（CPA事案対応）' },
-            { id: 'LOG-20261206-011', timestamp: formatLogDateOffset(-1, '19:04:32'), actionType: 'QR出庫', itemId: '7', itemCode: 'EMS-DRG-007', itemName: '生理食塩水 500ml ソフトバッグ', category: '薬剤・輸液', delta: -2, beforeStock: 10, afterStock: 8, userName: '鈴木 翔太 救急救命士', userRole: 'user', userId: 'EMS-002', method: 'QRカメラ読み取り', note: '救急出動 #409（熱中症・脱水症例 静脈路確保）' },
-            { id: 'LOG-20261206-010', timestamp: formatLogDateOffset(-1, '15:50:11'), actionType: '廃棄処理', itemId: '3', itemCode: 'EMS-AIR-003', itemName: 'ラリンゲアルチューブ #4（成人用）', category: '気道管理・呼吸', delta: -1, beforeStock: 5, afterStock: 4, userName: '佐藤 健一 隊長', userRole: 'admin', userId: 'EMS-001', method: '画面操作', note: '出動時の滅菌パック破損・汚損のため廃棄' },
-            { id: 'LOG-20261206-009', timestamp: formatLogDateOffset(-1, '11:20:00'), actionType: 'QR出庫', itemId: '4', itemCode: 'EMS-CIR-004', itemName: 'CAT 止血帯（ターニケット）', category: '循環・止血', delta: -1, beforeStock: 6, afterStock: 5, userName: '伊藤 大輔 機関員', userRole: 'user', userId: 'EMS-004', method: 'QRシミュレーター', note: '救急出動 #405（交通事故・下腿動脈性出血）' },
-            { id: 'LOG-20261205-008', timestamp: formatLogDateOffset(-2, '17:40:29'), actionType: '入庫・補充', itemId: '8', itemCode: 'EMS-MON-008', itemName: 'パルスオキシメータ ディスポプローブ', category: '気道管理・呼吸', delta: 5, beforeStock: 0, afterStock: 5, userName: '佐藤 健一 隊長', userRole: 'admin', userId: 'EMS-001', method: '画面操作', note: '緊急発注分納品' },
-            { id: 'LOG-20261205-007', timestamp: formatLogDateOffset(-2, '14:12:51'), actionType: '手動出庫', itemId: '6', itemCode: 'EMS-INF-006', itemName: 'サージカルマスク（高密度フィルタ・50枚入）', category: '感染防護・その他', delta: -1, beforeStock: 13, afterStock: 12, userName: '高橋 美咲 救急救命士', userRole: 'user', userId: 'EMS-003', method: '画面操作', note: '車内ディスペンサー補充のため資機材庫より払出' },
-            { id: 'LOG-20261205-006', timestamp: formatLogDateOffset(-2, '09:30:15'), actionType: 'QR出庫', itemId: '9', itemCode: 'EMS-DRG-009', itemName: 'アドレナリン 0.1%注 1mg シリンジ', category: '薬剤・輸液', delta: -2, beforeStock: 6, afterStock: 4, userName: '鈴木 翔太 救急救命士', userRole: 'user', userId: 'EMS-002', method: 'QRカメラ読み取り', note: '救急出動 #398（特定行為 薬剤投与2回実施）' },
-            { id: 'LOG-20261204-005', timestamp: formatLogDateOffset(-3, '20:05:40'), actionType: 'QR出庫', itemId: '5', itemCode: 'EMS-TRA-005', itemName: 'アジャスタブル ネックカラー（成人用）', category: '外傷・固定', delta: -1, beforeStock: 4, afterStock: 3, userName: '伊藤 大輔 機関員', userRole: 'user', userId: 'EMS-004', method: 'QRカメラ読み取り', note: '救急出動 #392（高所墜落事案 全脊柱固定）' },
-            { id: 'LOG-20261204-004', timestamp: formatLogDateOffset(-3, '13:18:09'), actionType: 'QR出庫', itemId: '8', itemCode: 'EMS-MON-008', itemName: 'パルスオキシメータ ディスポプローブ', category: '気道管理・呼吸', delta: -4, beforeStock: 5, afterStock: 1, userName: '高橋 美咲 救急救命士', userRole: 'user', userId: 'EMS-003', method: 'QRカメラ読み取り', note: '複数傷病者発生事案（#389）にて一括使用' }
-        ];
-
         function loadStateFromStorage() {
             try {
                 const savedInv = localStorage.getItem(STORAGE_KEYS.INVENTORY);
                 const savedHist = localStorage.getItem(STORAGE_KEYS.HISTORY);
                 const savedUsers = localStorage.getItem(STORAGE_KEYS.USERS);
                 return {
-                    inventory: savedInv ? JSON.parse(savedInv) : JSON.parse(JSON.stringify(defaultInventory)),
-                    historyLogs: savedHist ? JSON.parse(savedHist) : JSON.parse(JSON.stringify(defaultHistoryLogs)),
-                    users: savedUsers ? JSON.parse(savedUsers) : JSON.parse(JSON.stringify(defaultUsers))
+                    inventory: savedInv ? JSON.parse(savedInv) : [],
+                    historyLogs: savedHist ? JSON.parse(savedHist) : [],
+                    users: savedUsers ? JSON.parse(savedUsers) : []
                 };
             } catch (e) {
                 return {
-                    inventory: JSON.parse(JSON.stringify(defaultInventory)),
-                    historyLogs: JSON.parse(JSON.stringify(defaultHistoryLogs)),
-                    users: JSON.parse(JSON.stringify(defaultUsers))
+                    inventory: [],
+                    historyLogs: [],
+                    users: []
                 };
             }
         }
@@ -920,20 +836,17 @@
                 firebaseAppInstance = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(configObj);
                 firestoreDb = fsMod.getFirestore(firebaseAppInstance);
 
-                // 初回クラウド空チェック＆リアルタイム同期購読
                 const invCol = fsMod.collection(firestoreDb, 'inventory');
                 const snapCheck = await fsMod.getDocs(invCol);
-                if (snapCheck.empty) {
+                if (snapCheck.empty && inventory.length > 0) {
                     await syncAllToFirestore();
                 }
 
                 const unsubInv = fsMod.onSnapshot(invCol, (snapshot) => {
                     const cloudInv = [];
                     snapshot.forEach(doc => cloudInv.push({ id: doc.id, ...doc.data() }));
-                    if (cloudInv.length > 0) {
-                        inventory = cloudInv;
-                        refreshAllViews();
-                    }
+                    inventory = cloudInv;
+                    refreshAllViews();
                 }, (err) => {
                     showToast('クラウド同期警告', `在庫データ同期エラー: ${err.message}`, 'warning');
                 });
@@ -942,11 +855,9 @@
                 const unsubLogs = fsMod.onSnapshot(logsCol, (snapshot) => {
                     const cloudLogs = [];
                     snapshot.forEach(doc => cloudLogs.push({ id: doc.id, ...doc.data() }));
-                    if (cloudLogs.length > 0) {
-                        cloudLogs.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
-                        historyLogs = cloudLogs;
-                        refreshAllViews();
-                    }
+                    cloudLogs.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
+                    historyLogs = cloudLogs;
+                    refreshAllViews();
                 }, (err) => {
                     showToast('クラウド同期警告', `監査ログ同期エラー: ${err.message}`, 'warning');
                 });
@@ -1001,93 +912,16 @@
             const pill = document.getElementById('server-status-pill');
             const dot = document.getElementById('server-status-dot');
             const text = document.getElementById('server-status-text');
-            const banner = document.getElementById('firebase-status-banner');
-            const bannerTitle = document.getElementById('fb-banner-title');
-            const bannerDesc = document.getElementById('fb-banner-desc');
 
             if (isCloudMode && projectId) {
                 if (pill) pill.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
                 if (text) text.textContent = `サーバー同期中 (${projectId})`;
-                if (banner) banner.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3';
-                if (bannerTitle) {
-                    bannerTitle.className = 'font-bold text-emerald-900';
-                    bannerTitle.textContent = `現在：Firebase クラウドサーバーとリアルタイム同期中 (${projectId})`;
-                }
-                if (bannerDesc) {
-                    bannerDesc.className = 'text-emerald-700 mt-0.5';
-                    bannerDesc.textContent = 'すべての入出庫・在庫変動は中央サーバーに記録され、管理者のみマスタ管理・全件監査ログ閲覧が可能です。';
-                }
             } else {
                 if (pill) pill.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
                 if (text) text.textContent = 'ローカル保存';
-                if (banner) banner.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3';
-                if (bannerTitle) {
-                    bannerTitle.className = 'font-bold text-amber-900';
-                    bannerTitle.textContent = '現在：ローカルサンドボックスモードで動作中';
-                }
-                if (bannerDesc) {
-                    bannerDesc.className = 'text-amber-700 mt-0.5';
-                    bannerDesc.textContent = '現在はブラウザ内にデータを保存しています。下のフォームにFirebaseプロジェクト設定（JSON）を貼り付けて接続すると、複数端末・複数救急車間でサーバー同期されます。';
-                }
             }
-        }
-
-        function copyFirestoreRules() {
-            const codeEl = document.getElementById('firestore-rules-code');
-            if (!codeEl) return;
-            const textarea = document.createElement('textarea');
-            textarea.value = codeEl.textContent;
-            document.body.appendChild(textarea);
-            textarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
-            showToast('コピー完了', 'firestore.rules セキュリティルールをクリップボードにコピーしました。', 'success');
-        }
-
-        function exportFullServerJSON() {
-            if (!requireAdminPermission('サーバーデータのJSONバックアップ')) return;
-            const payload = {
-                exportedAt: new Date().toISOString(),
-                exportedBy: currentUser?.name || 'Admin',
-                inventory,
-                historyLogs,
-                users
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `ems_server_backup_${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('バックアップ完了', '全在庫マスタ・監査履歴・アカウントデータをJSON出力しました。', 'success');
-        }
-
-        function importFullServerJSON(event) {
-            if (!requireAdminPermission('サーバーデータのJSON復元')) return;
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    if (!Array.isArray(data.inventory) || !Array.isArray(data.historyLogs)) {
-                        throw new Error('不正なバックアップファイル形式です');
-                    }
-                    inventory = data.inventory;
-                    historyLogs = data.historyLogs;
-                    if (Array.isArray(data.users)) users = data.users;
-                    saveStateToStorage();
-                    refreshAllViews();
-                    showToast('復元完了', `バックアップから在庫 ${inventory.length}品目・履歴 ${historyLogs.length}件 を復元しました。`, 'success');
-                } catch (err) {
-                    showToast('復元エラー', err.message, 'error');
-                }
-            };
-            reader.readAsText(file);
-            event.target.value = '';
         }
 
         function requireAdminPermission(actionName) {
@@ -1096,16 +930,6 @@
                 return false;
             }
             return true;
-        }
-
-        function resetDemoData() {
-            if (!requireAdminPermission('デモデータの初期化')) return;
-            inventory = JSON.parse(JSON.stringify(defaultInventory));
-            historyLogs = JSON.parse(JSON.stringify(defaultHistoryLogs));
-            users = JSON.parse(JSON.stringify(defaultUsers));
-            saveStateToStorage();
-            refreshAllViews();
-            showToast('デモデータ初期化', '在庫マスタと監査履歴ログを初期状態に復元しました。', 'info');
         }
 
         // ==========================================
@@ -1168,7 +992,6 @@
                 if (!synth) return;
 
                 const now = typeof Tone.now === 'function' ? Tone.now() : 0;
-                // 前回のスケジュール時刻より必ず厳密に未来の時刻を指定する
                 const baseTime = Math.max(now + 0.01, lastToneScheduleTime + 0.02);
 
                 if (type === 'success') {
@@ -1242,17 +1065,12 @@
             }
         }
 
-        function quickLogin(role) {
-            const targetUser = users.find(u => u.role === role) || users[0];
-            loginUser(targetUser);
-        }
-        window.quickLogin = quickLogin;
-
         function handleAuthSubmit(e) {
             e.preventDefault();
             const email = document.getElementById('auth-email').value.trim();
+            if (!email) return;
             if (authMode === 'register') {
-                const name = document.getElementById('auth-name').value.trim() || '新規 救急隊員';
+                const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
                 const role = document.getElementById('auth-role').value;
                 const newUser = {
                     id: 'EMS-' + String(users.length + 1).padStart(3, '0'),
@@ -1269,7 +1087,13 @@
                 if (existing) {
                     loginUser(existing);
                 } else {
-                    const tempUser = { id: 'EMS-999', name: email.split('@')[0], email, role: 'user' };
+                    const fallbackRole = users.length === 0 ? 'admin' : 'user';
+                    const tempUser = {
+                        id: 'EMS-' + String(users.length + 1).padStart(3, '0'),
+                        name: email.split('@')[0],
+                        email,
+                        role: fallbackRole
+                    };
                     users.push(tempUser);
                     saveStateToStorage();
                     loginUser(tempUser);
@@ -1303,6 +1127,11 @@
         function openOperatorSwitchModal() {
             const listEl = document.getElementById('operator-modal-list');
             if (!listEl) return;
+            if (users.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">登録済みの隊員アカウントがありません</p>';
+                document.getElementById('operator-modal').classList.remove('hidden');
+                return;
+            }
             listEl.innerHTML = users.map(u => {
                 const isCurrent = currentUser && currentUser.id === u.id;
                 const roleLabel = u.role === 'admin' ? '管理者' : '利用者';
@@ -1583,7 +1412,7 @@
             const statusEl = document.getElementById('scanner-status-text');
             if (typeof Html5Qrcode === 'undefined') {
                 if (statusEl) statusEl.textContent = 'QRスキャナーライブラリ未読込';
-                showToast('ライブラリ未読込', 'QRスキャナーライブラリが読み込まれていません。シミュレーターをご利用ください。', 'warning');
+                showToast('ライブラリ未読込', 'QRスキャナーライブラリが読み込まれていません。', 'warning');
                 return;
             }
             if (statusEl) statusEl.textContent = '全画面カメラを起動中...（アクセス許可をご確認ください）';
@@ -1618,7 +1447,7 @@
                 document.getElementById('scanner-placeholder')?.classList.remove('hidden');
                 document.getElementById('scanner-laser')?.classList.add('hidden');
                 document.getElementById('camera-controls')?.classList.add('hidden');
-                showToast('カメラ起動エラー', 'カメラにアクセスできない環境です。右側の「ワンクリックQRシミュレーター」をご利用ください。', 'warning');
+                showToast('カメラ起動エラー', 'カメラの権限や接続状況をご確認ください。', 'warning');
             }
         }
 
@@ -1657,7 +1486,6 @@
         function extractCodeFromQrPayload(rawText) {
             const trimmed = (rawText || '').trim();
             if (!trimmed) return '';
-            // JSON形式 {"code":"EMS-AIR-001"} への対応
             if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
                 try {
                     const obj = JSON.parse(trimmed);
@@ -1666,7 +1494,6 @@
                     }
                 } catch (e) {}
             }
-            // URLクエリ ?code=EMS-AIR-001 への対応
             if (trimmed.includes('code=')) {
                 try {
                     const match = trimmed.match(/[?&]code=([^&#]+)/i);
@@ -1732,7 +1559,7 @@
         }
 
         function simulateQrScan(code) {
-            processOutboundByCode(code, 'QRシミュレーター出庫');
+            processOutboundByCode(code, 'QR出庫操作');
         }
 
         function processOutboundByCode(code, methodLabel, rawPayload = null) {
@@ -1775,7 +1602,7 @@
                 beforeStock,
                 afterStock,
                 method: methodLabel,
-                note: customMemo || `${methodLabel}による自動出庫`
+                note: customMemo || `${methodLabel}による出庫`
             });
 
             playFeedbackSound('success');
@@ -1789,7 +1616,7 @@
                 );
             } else {
                 showToast(
-                    `自動出庫完了 (-${actualDeduct}${item.unit})`,
+                    `出庫完了 (-${actualDeduct}${item.unit})`,
                     `${item.name}（在庫推移: ${beforeStock} → ${afterStock}${item.unit}）`,
                     'success'
                 );
@@ -1888,12 +1715,6 @@
         }
         window.openQrModal = openQrModal;
 
-        function simulateScanFromModal() {
-            if (!currentQrModalItem) return;
-            simulateQrScan(currentQrModalItem.code);
-            closeModal('qr-modal');
-        }
-
         function openItemModal(editId = null) {
             if (!requireAdminPermission('資機材マスタの新規登録・編集')) return;
             const modal = document.getElementById('item-modal');
@@ -1919,8 +1740,8 @@
                 document.getElementById('item-code').value = 'EMS-' + String(Math.floor(100 + Math.random() * 900));
                 document.getElementById('item-category').value = '気道管理・呼吸';
                 document.getElementById('item-name').value = '';
-                document.getElementById('item-stock').value = 5;
-                document.getElementById('item-min-stock').value = 2;
+                document.getElementById('item-stock').value = 0;
+                document.getElementById('item-min-stock').value = 1;
                 document.getElementById('item-unit').value = '個';
                 document.getElementById('item-location').value = '';
                 document.getElementById('item-expiry').value = formatDateOffset(365);
@@ -1992,7 +1813,7 @@
             document.getElementById('adjust-item-name').textContent = item.name;
             document.getElementById('adjust-current-stock').textContent = `${item.stock} ${item.unit}`;
             document.getElementById('adjust-type').value = '入庫・補充';
-            document.getElementById('adjust-amount').value = 5;
+            document.getElementById('adjust-amount').value = 1;
             document.getElementById('adjust-reason-preset').value = '';
             document.getElementById('adjust-note').value = '';
             updateAdjustFormUI();
@@ -2126,6 +1947,10 @@
         function renderUsers() {
             const tbody = document.getElementById('users-tbody');
             if (!tbody) return;
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">登録済みの隊員アカウントはありません</td></tr>';
+                return;
+            }
             tbody.innerHTML = users.map(u => {
                 const isAdmin = u.role === 'admin';
                 return `
@@ -2275,7 +2100,6 @@
         function refreshAllViews() {
             updateKPIs();
             renderSharedOperatorBar();
-            renderSimulatorButtons();
             renderRecentScans();
             renderInventory();
             renderHistory();
@@ -2311,40 +2135,6 @@
             if (histBadge) {
                 histBadge.textContent = historyLogs.length;
             }
-        }
-
-        function renderSimulatorButtons() {
-            const container = document.getElementById('simulator-buttons');
-            if (!container) return;
-            container.innerHTML = inventory.slice(0, 6).map(item => {
-                const isOut = item.stock === 0;
-                const isLow = item.stock > 0 && item.stock <= item.minStock;
-                return `
-                    <button onclick="simulateQrScan('${item.code}')" ${isOut ? 'disabled' : ''}
-                        class="w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
-                            isOut
-                            ? 'bg-slate-50 border-slate-200 opacity-50 cursor-not-allowed'
-                            : 'bg-white border-slate-200 hover:border-red-500 hover:bg-red-50/40 active:scale-[0.99] shadow-2xs'
-                        }">
-                        <div class="min-w-0 pr-2">
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-mono text-[11px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">${item.code}</span>
-                                ${isLow ? '<span class="text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">残少</span>' : ''}
-                                ${isOut ? '<span class="text-[10px] font-bold text-red-700 bg-red-100 px-1.5 py-0.5 rounded">欠品</span>' : ''}
-                            </div>
-                            <p class="font-bold text-xs sm:text-sm text-slate-800 truncate mt-1">${item.name}</p>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <div class="text-right">
-                                <span class="text-xs font-bold ${isOut ? 'text-red-600' : 'text-slate-700'}">残 ${item.stock}${item.unit}</span>
-                            </div>
-                            <div class="w-8 h-8 rounded-lg ${isOut ? 'bg-slate-200 text-slate-400' : 'bg-red-600 text-white'} flex items-center justify-center">
-                                <i class="fa-solid fa-qrcode text-xs"></i>
-                            </div>
-                        </div>
-                    </button>
-                `;
-            }).join('');
         }
 
         function renderRecentScans() {
@@ -2614,7 +2404,7 @@
             }
 
             if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="py-12 text-center text-slate-400 text-sm">指定された検索条件に一致する監査履歴ログはありません</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="py-12 text-center text-slate-400 text-sm">記録された監査履歴ログはありません</td></tr>';
                 if (mobileCards) {
                     mobileCards.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">該当する監査履歴ログはありません</div>';
                 }
@@ -2712,19 +2502,15 @@
         }
 
         // ==========================================
-        // 11. 初期起動処理 (Firebase接続確認)
-        // ==========================================
         // 11. 初期起動処理 (Firebase接続確認 & グローバル公開)
         // ==========================================
         const globalHandlers = {
-            quickLogin,
             switchAuthTab,
             handleAuthSubmit,
             switchRole,
             openQuickStockAdjustPicker,
             switchOperator,
             openOperatorSwitchModal,
-            resetDemoData,
             logout,
             switchView,
             filterByAlert,
@@ -2743,7 +2529,6 @@
             renderHistory,
             openAddUserModal,
             closeModal,
-            simulateScanFromModal,
             handleItemFormSubmit,
             handleStockAdjustSubmit,
             updateAdjustFormUI,
