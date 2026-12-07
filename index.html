@@ -589,7 +589,7 @@
                 </div>
 
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="overflow-x-auto">
+                    <div id="users-table-wrapper" class="overflow-x-auto hidden md:block">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
@@ -604,6 +604,10 @@
                                 <!-- JSで動的に描画 -->
                             </tbody>
                         </table>
+                    </div>
+                    <!-- スマホ表示用カードリスト（横書き維持） -->
+                    <div id="users-mobile-cards" class="divide-y divide-slate-100 md:hidden">
+                        <!-- JSで動的に描画 -->
                     </div>
                 </div>
             </section>
@@ -1557,11 +1561,13 @@
             const hintEl = document.getElementById('admin-device-hint');
             const tableWrappers = [
                 document.getElementById('inventory-table-wrapper'),
-                document.getElementById('history-table-wrapper')
+                document.getElementById('history-table-wrapper'),
+                document.getElementById('users-table-wrapper')
             ];
             const mobileCardLists = [
                 document.getElementById('inventory-mobile-cards'),
-                document.getElementById('history-mobile-cards')
+                document.getElementById('history-mobile-cards'),
+                document.getElementById('users-mobile-cards')
             ];
 
             if (mainEl) {
@@ -2432,12 +2438,57 @@
 
         function renderUsers() {
             const tbody = document.getElementById('users-tbody');
+            const mobileCards = document.getElementById('users-mobile-cards');
             if (!tbody) return;
             if (users.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">登録済みのアカウントはありません</td></tr>';
+                if (mobileCards) {
+                    mobileCards.innerHTML = '<div class="py-8 text-center text-slate-400 text-xs">登録済みのアカウントはありません</div>';
+                }
                 return;
             }
             const existingAdmin = getExistingAdminUser();
+
+            if (mobileCards) {
+                mobileCards.innerHTML = users.map(u => {
+                    const isSelf = currentUser && currentUser.id === u.id;
+                    const role = normalizeRole(u.role);
+                    const adminTakenByOther = existingAdmin && String(existingAdmin.id) !== String(u.id);
+                    const roleBadge = role === 'admin'
+                        ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 whitespace-nowrap shrink-0">在庫管理者（システム管理兼務）</span>'
+                        : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 whitespace-nowrap shrink-0">利用者</span>';
+                    return `
+                        <div class="p-4 space-y-2.5 bg-white">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-mono text-[11px] font-bold text-slate-500 whitespace-nowrap">${u.id}</span>
+                                        <span class="font-bold text-sm text-slate-900">${u.name}</span>
+                                        ${isSelf ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 whitespace-nowrap">現在操作中</span>' : ''}
+                                    </div>
+                                    <p class="text-xs text-slate-600 break-all mt-0.5">${u.email}</p>
+                                </div>
+                                ${roleBadge}
+                            </div>
+                            <div class="flex items-center justify-end gap-2 pt-1">
+                                <select onchange="changeUserRole('${u.id}', this.value)" aria-label="${u.name}の権限変更"
+                                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 outline-none whitespace-nowrap">
+                                    <option value="user" ${role === 'user' ? 'selected' : ''}>利用者</option>
+                                    <option value="admin" ${role === 'admin' ? 'selected' : ''} ${adminTakenByOther ? 'disabled' : ''}>在庫管理者</option>
+                                </select>
+                                <button onclick="deleteUser('${u.id}')" ${isSelf ? 'disabled' : ''} title="${isSelf ? '現在操作中のアカウントは削除できません' : 'このアカウントを削除'}"
+                                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
+                                        isSelf
+                                        ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
+                                        : 'bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200'
+                                    }">
+                                    <i class="fa-solid fa-trash-can mr-1"></i>削除
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
 
             tbody.innerHTML = users.map(u => {
                 const isSelf = currentUser && currentUser.id === u.id;
