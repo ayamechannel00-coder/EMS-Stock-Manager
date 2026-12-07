@@ -562,9 +562,13 @@
                             <i class="fa-solid fa-users-gear text-red-600"></i>
                             隊員アカウント・システム管理
                         </h2>
-                        <p class="text-xs text-slate-500 mt-0.5">在庫管理者は1アカウントのみ登録可能（システム管理を兼務）。他の隊員は利用者アカウントとして登録・管理します</p>
+                        <p id="admin-status-summary" class="text-xs text-slate-500 mt-0.5">在庫管理者は1アカウントのみ登録可能（システム管理を兼務）。他の隊員は利用者アカウントとして登録・管理します</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="resetAdminAccount()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white border border-amber-300 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>管理者リセット</span>
+                        </button>
                         <button type="button" onclick="syncAllToFirestore(true)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors">
                             <i class="fa-solid fa-cloud-arrow-up"></i>
                             <span>サーバー同期</span>
@@ -888,7 +892,7 @@
                 'openAddUserModal', 'closeModal', 'handleItemFormSubmit',
                 'handleStockAdjustSubmit', 'updateAdjustFormUI', 'applyReasonPreset',
                 'handleAddUserSubmit', 'traceItemHistory', 'openStockModal',
-                'deleteItem', 'changeUserRole', 'deleteUser',
+                'deleteItem', 'changeUserRole', 'deleteUser', 'resetAdminAccount',
                 'connectFirebaseServer', 'disconnectFirebaseServer', 'syncAllToFirestore'
             ];
             names.forEach((fnName) => {
@@ -1284,9 +1288,17 @@
         function refreshRegisterRoleOptions() {
             const roleSelect = document.getElementById('auth-role');
             const noteEl = document.getElementById('auth-admin-limit-note');
+            const statusSummaryEl = document.getElementById('admin-status-summary');
+            const existingAdmin = getExistingAdminUser();
+
+            if (statusSummaryEl) {
+                statusSummaryEl.textContent = existingAdmin
+                    ? `現在の在庫管理者：${existingAdmin.name}（${existingAdmin.id}）。リセットすると別の隊員を在庫管理者に指定または新規登録できます。`
+                    : '現在、在庫管理者は未登録です。新規登録または隊員一覧から在庫管理者を指定できます。';
+            }
+
             if (!roleSelect) return;
 
-            const existingAdmin = getExistingAdminUser();
             if (existingAdmin) {
                 roleSelect.innerHTML = '<option value="user">利用者（救急隊員・スタッフ）</option>';
                 roleSelect.value = 'user';
@@ -2200,7 +2212,7 @@
         }
 
         // ==========================================
-        // 9. 隊員アカウント管理 & 監査履歴トレース & CSV出力
+        // 9. 隊員アカウント管理 & 管理者リセット & 監査履歴 & CSV出力
         // ==========================================
         function openAddUserModal() {
             if (!requireAdminPermission('新規利用者アカウント追加')) return;
@@ -2258,6 +2270,39 @@
             renderUsers();
             renderSharedOperatorBar();
             showToast('権限変更完了', `${u.name} の権限を「${getRoleDisplayName(targetRole)}」に変更しました。`, 'info');
+        }
+
+        async function resetAdminAccount() {
+            if (!requireAdminPermission('在庫管理者アカウントのリセット')) return;
+            const currentAdmin = getExistingAdminUser();
+            if (!currentAdmin) {
+                showToast('管理者未登録', '現在、在庫管理者アカウントは登録されていません。', 'info');
+                return;
+            }
+            const ok = window.confirm(
+                `現在の在庫管理者（${currentAdmin.name} / ${currentAdmin.id}）の管理者権限をリセットして「利用者」に変更しますか？\n※ 他の隊員アカウントや在庫・履歴データは削除されません。`
+            );
+            if (!ok) return;
+
+            users = users.map(u => ({
+                ...u,
+                role: 'user'
+            }));
+
+            if (currentUser) {
+                currentUser.role = 'user';
+                currentUser.baseRole = 'user';
+            }
+
+            saveStateToStorage();
+            if (isCloudMode && firestoreDb) {
+                await syncAllToFirestore(false);
+            }
+
+            refreshRegisterRoleOptions();
+            updateRoleUI();
+            refreshAllViews();
+            showToast('管理者リセット完了', `${currentAdmin.name} の在庫管理者権限を解除しました。新しい在庫管理者を指定または新規登録できます。`, 'success');
         }
 
         async function deleteUser(userId) {
@@ -2856,6 +2901,7 @@
             openStockModal,
             deleteItem,
             changeUserRole,
+            resetAdminAccount,
             deleteUser,
             connectFirebaseServer,
             disconnectFirebaseServer,
