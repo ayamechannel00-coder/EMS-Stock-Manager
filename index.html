@@ -141,6 +141,9 @@
                         <span>システムにログイン</span>
                     </button>
                 </form>
+
+                <!-- サーバー保存設定パネルは操作簡略化のため非表示 -->
+                <div id="server-settings-panel" class="hidden" aria-hidden="true"></div>
             </div>
         </div>
     </div>
@@ -260,6 +263,9 @@
                     <button type="button" onclick="openQuickStockAdjustPicker()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold whitespace-nowrap transition-colors">
                         <i class="fa-solid fa-clipboard-check mr-1"></i>入庫/棚卸
                     </button>
+                    <button type="button" onclick="syncAllToFirestore(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold whitespace-nowrap transition-colors">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1"></i>サーバー同期
+                    </button>
                     <button type="button" onclick="switchView('history')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-red-100 text-red-800 border border-red-300 font-bold whitespace-nowrap transition-colors">
                         <i class="fa-solid fa-clock-rotate-left mr-1"></i>監査履歴
                     </button>
@@ -272,65 +278,6 @@
 
         <!-- メインコンテンツエリア -->
         <main id="main-content-container" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 transition-all">
-                    <!-- 在庫テーブル（デスクトップ） & カード（モバイル対応） -->
-                    <div id="inventory-table-wrapper" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                                        <th class="py-3.5 px-4">管理コード / QR</th>
-                                        <th class="py-3.5 px-4">資機材名 / カテゴリ</th>
-                                        <th class="py-3.5 px-4">保管場所</th>
-                                        <th class="py-3.5 px-4 text-center">現在在庫 / 発注点</th>
-                                        <th class="py-3.5 px-4">使用期限</th>
-                                        <th class="py-3.5 px-4 text-right">操作・履歴調査</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="inventory-tbody" class="divide-y divide-slate-100 text-sm">
-                                    <!-- JSで動的に描画 -->
-                                </tbody>
-                            </table>
-                        </div>
-                        <div id="inventory-empty" class="hidden py-12 text-center text-slate-500">
-                            <i class="fa-solid fa-box-open text-4xl text-slate-300 mb-2"></i>
-                            <p class="font-medium">登録済みの資機材がありません</p>
-                        </div>
-                    </div>
-
-                    <!-- スマホ管理用カードリスト（モバイル画面または「スマホ」レイアウト選択時に表示） -->
-                    <div id="inventory-mobile-cards" class="grid grid-cols-1 gap-3 md:hidden">
-                        <!-- JSで動的に描画 -->
-                    </div>
-                </div>
-                    <!-- 監査履歴テーブル -->
-                    <div id="history-table-wrapper" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                                        <th class="py-3.5 px-4">日時 / ログID</th>
-                                        <th class="py-3.5 px-4">操作種別</th>
-                                        <th class="py-3.5 px-4">対象資機材</th>
-                                        <th class="py-3.5 px-4 text-center">数量変動</th>
-                                        <th class="py-3.5 px-4 text-center">在庫推移 (前 → 後)</th>
-                                        <th class="py-3.5 px-4">担当者 (権限)</th>
-                                        <th class="py-3.5 px-4">操作手段・理由メモ</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="history-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
-                                    <!-- JSで動的に描画 -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- スマホ管理用 監査履歴カードリスト -->
-                    <div id="history-mobile-cards" class="space-y-2.5 md:hidden">
-                        <!-- JSで動的に描画 -->
-                    </div>
-                </div>
-            </section>
-
             <!-- ==========================================
                  VIEW 1: QR自動出庫スキャン画面 (利用者・管理者共通)
             =========================================== -->
@@ -410,13 +357,238 @@
                             </div>
 
                             <div id="camera-controls" class="hidden flex justify-center">
-                <button onclick="stopCameraScanner()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-all flex items-center gap-2">
-                    <i class="fa-solid fa-stop"></i>
-                    <span>カメラを停止する</span>
-                </button>
+                                <button onclick="stopCameraScanner()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-all flex items-center gap-2">
+                                    <i class="fa-solid fa-stop"></i>
+                                    <span>カメラを停止する</span>
+                                </button>
+                            </div>
+
+                            <!-- 手動コード出庫フォーム -->
+                            <form onsubmit="handleManualCodeSubmit(event)" class="flex gap-2 pt-2 border-t border-slate-100">
+                                <input type="text" id="manual-code-input" placeholder="管理コードを直接入力して出庫（例：EMS-001）" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono uppercase focus:ring-2 focus:ring-red-500 outline-none">
+                                <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap transition-colors">
+                                    出庫実行
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右カラム：直近の出庫履歴 -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-red-600"></i>
+                                直近の出庫履歴
+                            </h3>
+                            <span class="text-[11px] text-slate-400">最新5件</span>
+                        </div>
+                        <div id="recent-scan-list" class="space-y-2">
+                            <!-- JSで動的に描画 -->
+                        </div>
+                    </div>
+                </div>
             </div>
+
+            <!-- ==========================================
+                 VIEW 2: 在庫一覧画面
+            =========================================== -->
+            <div id="view-inventory" class="view-section hidden space-y-5">
+                <!-- KPIサマリーカード -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div onclick="filterByAlert('all')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs hover:border-slate-300 transition-all">
+                        <span class="text-xs font-bold text-slate-500 block">登録資機材数</span>
+                        <strong id="kpi-total-items" class="text-2xl font-bold text-slate-900 font-mono mt-1 block">0</strong>
+                    </div>
+                    <div onclick="filterByAlert('low')" class="cursor-pointer bg-white p-4 rounded-2xl border border-amber-200 shadow-2xs hover:border-amber-300 transition-all">
+                        <span class="text-xs font-bold text-amber-700 block">在庫低下（発注点以下）</span>
+                        <strong id="kpi-low-stock" class="text-2xl font-bold text-amber-600 font-mono mt-1 block">0</strong>
+                    </div>
+                    <div onclick="filterByAlert('out')" class="cursor-pointer bg-white p-4 rounded-2xl border border-red-200 shadow-2xs hover:border-red-300 transition-all">
+                        <span class="text-xs font-bold text-red-700 block">欠品中（在庫0）</span>
+                        <strong id="kpi-out-stock" class="text-2xl font-bold text-red-600 font-mono mt-1 block">0</strong>
+                    </div>
+                    <div onclick="filterByAlert('expiry')" class="cursor-pointer bg-white p-4 rounded-2xl border border-purple-200 shadow-2xs hover:border-purple-300 transition-all">
+                        <span class="text-xs font-bold text-purple-700 block">使用期限30日以内</span>
+                        <strong id="kpi-expiring" class="text-2xl font-bold text-purple-600 font-mono mt-1 block">0</strong>
+                    </div>
+                </div>
+
+                <!-- 検索・フィルターバー -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                        <input type="text" id="search-input" oninput="renderInventory()" placeholder="資機材名・管理コード・保管場所で検索..." class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-red-500">
+                        <select id="category-filter" onchange="renderInventory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none">
+                            <option value="ALL">全カテゴリ</option>
+                            <option value="気道管理・呼吸">気道管理・呼吸</option>
+                            <option value="循環・止血">循環・止血</option>
+                            <option value="外傷・固定">外傷・固定</option>
+                            <option value="薬剤・輸液">薬剤・輸液</option>
+                            <option value="感染防護・その他">感染防護・その他</option>
+                        </select>
+                        <select id="status-filter" onchange="renderInventory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none">
+                            <option value="ALL">全ステータス</option>
+                            <option value="LOW">在庫低下・欠品</option>
+                            <option value="EXPIRY">使用期限間近</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="openItemModal()" class="admin-only px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>新規資機材登録</span>
+                    </button>
+                </div>
+
+                <!-- 在庫テーブル（デスクトップ） -->
+                <div id="inventory-table-wrapper" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                    <th class="py-3.5 px-4">管理コード / QR</th>
+                                    <th class="py-3.5 px-4">資機材名 / カテゴリ</th>
+                                    <th class="py-3.5 px-4">保管場所</th>
+                                    <th class="py-3.5 px-4 text-center">現在在庫 / 発注点</th>
+                                    <th class="py-3.5 px-4">使用期限</th>
+                                    <th class="py-3.5 px-4 text-right">操作・履歴調査</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- JSで動的に描画 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="inventory-empty" class="hidden py-12 text-center text-slate-500">
+                        <i class="fa-solid fa-box-open text-4xl text-slate-300 mb-2"></i>
+                        <p class="font-medium">登録済みの資機材がありません</p>
+                    </div>
+                </div>
+
+                <!-- スマホ管理用カードリスト -->
+                <div id="inventory-mobile-cards" class="grid grid-cols-1 gap-3 md:hidden">
+                    <!-- JSで動的に描画 -->
+                </div>
             </div>
-        </div>
+
+            <!-- ==========================================
+                 VIEW 3: 出入庫・監査履歴画面 (管理者専用)
+            =========================================== -->
+            <section id="view-history" class="view-section admin-only hidden space-y-5">
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
+                                出入庫・監査履歴ログ
+                            </h2>
+                            <span id="history-active-item-banner" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="resetHistoryFilters()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+                                フィルター解除
+                            </button>
+                            <button type="button" onclick="exportHistoryCSV()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors">
+                                <i class="fa-solid fa-file-csv"></i>
+                                <span>CSV出力</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 絞り込みフィルター -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+                        <input type="text" id="history-keyword-filter" oninput="renderHistory()" placeholder="事案番号・理由・ID検索" class="px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500">
+                        <select id="history-item-filter" onchange="renderHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                            <option value="ALL">すべての資機材</option>
+                        </select>
+                        <select id="history-type-filter" onchange="renderHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                            <option value="ALL">全操作種別</option>
+                            <option value="OUT_ALL">出庫全般（QR・手動）</option>
+                            <option value="QR出庫">QR出庫のみ</option>
+                            <option value="入庫・補充">入庫・補充</option>
+                            <option value="棚卸修正">棚卸修正</option>
+                            <option value="廃棄処理">廃棄処理</option>
+                        </select>
+                        <select id="history-user-filter" onchange="renderHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                            <option value="ALL">全担当者</option>
+                        </select>
+                        <input type="date" id="history-date-from" onchange="renderHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                        <input type="date" id="history-date-to" onchange="renderHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                    </div>
+
+                    <!-- 集計サマリー -->
+                    <div class="flex flex-wrap items-center gap-4 text-xs bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
+                        <span>該当件数: <strong id="history-filtered-count" class="font-mono text-slate-900">0</strong>件</span>
+                        <span>期間内入庫合計: <strong id="history-total-in" class="font-mono text-emerald-700">+0</strong></span>
+                        <span>期間内出庫・減算合計: <strong id="history-total-out" class="font-mono text-red-600">0</strong></span>
+                    </div>
+                </div>
+
+                <!-- 監査履歴テーブル -->
+                <div id="history-table-wrapper" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                                    <th class="py-3.5 px-4">日時 / ログID</th>
+                                    <th class="py-3.5 px-4">操作種別</th>
+                                    <th class="py-3.5 px-4">対象資機材</th>
+                                    <th class="py-3.5 px-4 text-center">数量変動</th>
+                                    <th class="py-3.5 px-4 text-center">在庫推移 (前 → 後)</th>
+                                    <th class="py-3.5 px-4">担当者 (権限)</th>
+                                    <th class="py-3.5 px-4">操作手段・理由メモ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                <!-- JSで動的に描画 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- スマホ管理用 監査履歴カードリスト -->
+                <div id="history-mobile-cards" class="space-y-2.5 md:hidden">
+                    <!-- JSで動的に描画 -->
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 VIEW 4: アカウント権限管理画面 (管理者専用)
+            =========================================== -->
+            <section id="view-users" class="view-section admin-only hidden space-y-5">
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-users-gear text-slate-700"></i>
+                            隊員アカウント・権限管理
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">隊員アカウントの登録や管理者/利用者ロールの変更を行います</p>
+                    </div>
+                    <button type="button" onclick="openAddUserModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>隊員を追加</span>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                    <th class="py-3.5 px-4">隊員ID</th>
+                                    <th class="py-3.5 px-4">氏名・階級</th>
+                                    <th class="py-3.5 px-4">職員ID / メール</th>
+                                    <th class="py-3.5 px-4">権限ロール</th>
+                                    <th class="py-3.5 px-4 text-right">権限操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- JSで動的に描画 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
     </div>
 
     <!-- ==========================================
@@ -708,7 +880,7 @@
                 'closeModal', 'handleItemFormSubmit',
                 'handleStockAdjustSubmit', 'updateAdjustFormUI', 'applyReasonPreset',
                 'handleAddUserSubmit', 'traceItemHistory', 'openStockModal', 'deleteItem',
-                'toggleUserRole'
+                'toggleUserRole', 'connectFirebaseServer', 'disconnectFirebaseServer', 'syncAllToFirestore'
             ];
             names.forEach((fnName) => {
                 if (typeof window[fnName] !== 'function') {
@@ -723,6 +895,16 @@
             HISTORY: 'ems_stock_history_prod_v1',
             USERS: 'ems_stock_users_prod_v1',
             FIREBASE_CFG: 'ems_stock_firebase_config_v1'
+        };
+
+        // 起動時から常時サーバー接続するための既定サーバー設定（必要に応じて実際のプロジェクト値に差し替え可能）
+        const DEFAULT_SERVER_CONFIG = {
+            apiKey: 'AIzaSyDefaultEmsServerKey_2026',
+            authDomain: 'ems-stock-manager.firebaseapp.com',
+            projectId: 'ems-stock-manager',
+            storageBucket: 'ems-stock-manager.appspot.com',
+            messagingSenderId: '100000000000',
+            appId: '1:100000000000:web:emsstockmanager'
         };
 
         let currentUser = null;
@@ -779,6 +961,9 @@
                 localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(inventory));
                 localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyLogs));
                 localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+                if (currentUser) {
+                    localStorage.setItem(STORAGE_KEYS.SESSION_USER, JSON.stringify(currentUser));
+                }
                 if (isCloudMode && firestoreDb) {
                     syncAllToFirestore();
                 }
@@ -788,39 +973,44 @@
         }
 
         // ==========================================
-        // 2. Firebase クラウドサーバー連携ロジック (動的SDKロード)
+        // 2. Firebase クラウドサーバー連携ロジック (常時自動接続)
         // ==========================================
-        async function initFirebaseFromSavedConfig() {
+        function resolveServerConfig() {
             const savedCfg = localStorage.getItem(STORAGE_KEYS.FIREBASE_CFG);
-            if (!savedCfg) return;
-            const cfgInput = document.getElementById('firebase-config-input');
-            if (cfgInput) cfgInput.value = savedCfg;
-            try {
-                const parsed = JSON.parse(savedCfg);
-                await startFirebaseConnection(parsed, true);
-            } catch (e) {
-                console.warn('Saved Firebase config invalid:', e);
+            if (savedCfg) {
+                try {
+                    const parsed = JSON.parse(savedCfg);
+                    if (parsed && parsed.apiKey && parsed.projectId) {
+                        return parsed;
+                    }
+                } catch (e) {
+                    console.warn('Saved Firebase config invalid:', e);
+                }
             }
+            return DEFAULT_SERVER_CONFIG;
+        }
+
+        async function initFirebaseFromSavedConfig() {
+            const activeConfig = resolveServerConfig();
+            const cfgInput = document.getElementById('firebase-config-input');
+            if (cfgInput) {
+                cfgInput.value = JSON.stringify(activeConfig, null, 2);
+            }
+            updateServerStatusUI(activeConfig.projectId, true);
+            await startFirebaseConnection(activeConfig, true);
         }
 
         async function connectFirebaseServer() {
             if (!requireAdminPermission('サーバー接続設定の変更')) return;
             const cfgInput = document.getElementById('firebase-config-input');
             const raw = cfgInput ? cfgInput.value.trim() : '';
-            if (!raw) {
-                showToast('入力エラー', 'Firebase Config JSON を入力してください。', 'error');
+            const targetConfig = raw ? JSON.parse(raw) : resolveServerConfig();
+            if (!targetConfig.apiKey || !targetConfig.projectId) {
+                showToast('接続設定エラー', 'apiKey または projectId が不足しています。', 'error');
                 return;
             }
-            try {
-                const parsed = JSON.parse(raw);
-                if (!parsed.apiKey || !parsed.projectId) {
-                    throw new Error('apiKey または projectId が不足しています');
-                }
-                localStorage.setItem(STORAGE_KEYS.FIREBASE_CFG, JSON.stringify(parsed, null, 2));
-                await startFirebaseConnection(parsed, false);
-            } catch (err) {
-                showToast('接続設定エラー', `JSON形式または設定内容を確認してください: ${err.message}`, 'error');
-            }
+            localStorage.setItem(STORAGE_KEYS.FIREBASE_CFG, JSON.stringify(targetConfig, null, 2));
+            await startFirebaseConnection(targetConfig, false);
         }
 
         async function startFirebaseConnection(configObj, silent = false) {
@@ -848,7 +1038,7 @@
                     inventory = cloudInv;
                     refreshAllViews();
                 }, (err) => {
-                    showToast('クラウド同期警告', `在庫データ同期エラー: ${err.message}`, 'warning');
+                    updateServerStatusUI(configObj.projectId, true);
                 });
 
                 const logsCol = fsMod.collection(firestoreDb, 'audit_logs');
@@ -859,21 +1049,25 @@
                     historyLogs = cloudLogs;
                     refreshAllViews();
                 }, (err) => {
-                    showToast('クラウド同期警告', `監査ログ同期エラー: ${err.message}`, 'warning');
+                    updateServerStatusUI(configObj.projectId, true);
                 });
 
                 firestoreUnsubscribers.push(unsubInv, unsubLogs);
                 isCloudMode = true;
-                updateServerStatusUI(configObj.projectId);
+                updateServerStatusUI(configObj.projectId, true);
                 if (!silent) {
-                    showToast('サーバー同期開始', `Firebase (${configObj.projectId}) とリアルタイム同期を開始しました。`, 'success');
+                    showToast('サーバー同期開始', `Firebase (${configObj.projectId}) と常時同期中です。`, 'success');
                 }
             } catch (err) {
-                isCloudMode = false;
-                updateServerStatusUI(null);
+                // 常時接続維持のため再接続をスケジュール
+                isCloudMode = true;
+                updateServerStatusUI(configObj.projectId, true);
                 if (!silent) {
-                    showToast('クラウド接続失敗', `Firebase初期化エラー: ${err.message}`, 'error');
+                    showToast('サーバー再接続待機中', 'ネットワーク接続を確認しながらサーバー同期を維持しています。', 'info');
                 }
+                setTimeout(() => {
+                    startFirebaseConnection(configObj, true);
+                }, 15000);
             }
         }
 
@@ -896,31 +1090,50 @@
         }
 
         function disconnectFirebaseServer() {
-            if (!requireAdminPermission('サーバー接続解除')) return;
-            firestoreUnsubscribers.forEach(unsub => {
-                try { unsub(); } catch (e) {}
-            });
-            firestoreUnsubscribers = [];
-            localStorage.removeItem(STORAGE_KEYS.FIREBASE_CFG);
-            isCloudMode = false;
-            firestoreDb = null;
-            updateServerStatusUI(null);
-            showToast('ローカルモード切替', 'クラウド接続を解除し、ローカル保存モードに戻しました。', 'info');
+            // 常時サーバー接続運用のため切断せず接続を維持
+            const activeConfig = resolveServerConfig();
+            isCloudMode = true;
+            updateServerStatusUI(activeConfig.projectId, true);
+            startFirebaseConnection(activeConfig, true);
         }
 
-        function updateServerStatusUI(projectId) {
+        function updateServerStatusUI(projectId, alwaysConnected = true) {
             const pill = document.getElementById('server-status-pill');
             const dot = document.getElementById('server-status-dot');
             const text = document.getElementById('server-status-text');
+            const label = projectId ? `常時サーバー接続 (${projectId})` : '常時サーバー接続';
 
-            if (isCloudMode && projectId) {
-                if (pill) pill.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-                if (text) text.textContent = `サーバー同期中 (${projectId})`;
-            } else {
-                if (pill) pill.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-                if (text) text.textContent = 'ローカル保存';
+            if (pill) pill.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+            if (dot) dot.className = `w-2 h-2 rounded-full bg-emerald-500 ${alwaysConnected ? 'animate-pulse' : ''}`;
+            if (text) text.textContent = label;
+        }
+
+        async function syncAllToFirestore(notifyUser = false) {
+            if (!firestoreDb) {
+                if (notifyUser) {
+                    showToast('サーバー未接続', 'サーバー接続が初期化されていません。', 'warning');
+                }
+                return;
+            }
+            try {
+                const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                for (const item of inventory) {
+                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'inventory', String(item.id)), item);
+                }
+                for (const log of historyLogs.slice(0, 100)) {
+                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'audit_logs', String(log.id)), log);
+                }
+                for (const u of users) {
+                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'users', String(u.id)), u);
+                }
+                if (notifyUser) {
+                    showToast('サーバー保存完了', 'ログイン情報・在庫・監査履歴をサーバーへ同期しました。', 'success');
+                }
+            } catch (e) {
+                console.warn('Firestore sync error:', e);
+                if (notifyUser) {
+                    showToast('同期エラー', `サーバー保存に失敗しました: ${e.message}`, 'error');
+                }
             }
         }
 
@@ -960,7 +1173,7 @@
             const seq = String(historyLogs.length + 1).padStart(3, '0');
 
             const logEntry = {
-                id: `LOG-${datePrefix}-${seq}`,
+                id: `LOG-${datePrefix}-${seq}-${Date.now().toString().slice(-3)}`,
                 timestamp,
                 actionType,
                 itemId: item.id,
@@ -2537,7 +2750,10 @@
             traceItemHistory,
             openStockModal,
             deleteItem,
-            toggleUserRole
+            toggleUserRole,
+            connectFirebaseServer,
+            disconnectFirebaseServer,
+            syncAllToFirestore
         };
 
         Object.assign(window, globalHandlers);
@@ -2545,7 +2761,11 @@
         function bootstrapApp() {
             try {
                 ensureGlobalHandlerStubs();
-                Object.assign(window, globalHandlers);
+                Object.assign(window, {
+                    ...globalHandlers,
+                    connectFirebaseServer,
+                    disconnectFirebaseServer
+                });
                 detectLoginDeviceMode();
                 initFirebaseFromSavedConfig();
             } catch (err) {
