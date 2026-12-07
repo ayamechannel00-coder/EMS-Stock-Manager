@@ -121,7 +121,8 @@
                             <label class="block text-xs font-bold text-slate-700 mb-1">権限ロール</label>
                             <select id="auth-role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 outline-none text-sm bg-white">
                                 <option value="user">利用者（救急隊員・スタッフ）</option>
-                                <option value="admin">管理者（資機材管理責任者）</option>
+                                <option value="admin">在庫管理者（資機材・在庫管理担当）</option>
+                                <option value="sysadmin">システム管理者（全権限・アカウント管理）</option>
                             </select>
                         </div>
                     </div>
@@ -192,11 +193,15 @@
 
                 <!-- 権限クイック切替 & ユーザーメニュー -->
                 <div class="flex items-center gap-1.5 sm:gap-3">
-                    <!-- 権限スイッチピル -->
+                    <!-- 権限スイッチピル（通常使用は在庫管理者・利用者のみ表示、システム管理者ログイン時のみシステム管理者ボタン表示） -->
                     <div class="bg-slate-100 p-0.5 rounded-lg flex items-center border border-slate-200">
+                        <button onclick="switchRole('sysadmin')" id="role-btn-sysadmin" class="hidden px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1">
+                            <i class="fa-solid fa-crown text-[10px]"></i>
+                            <span>システム管理者</span>
+                        </button>
                         <button onclick="switchRole('admin')" id="role-btn-admin" class="px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1">
                             <i class="fa-solid fa-shield-halved text-[10px]"></i>
-                            <span>管理者</span>
+                            <span>在庫管理者</span>
                         </button>
                         <button onclick="switchRole('user')" id="role-btn-user" class="px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1">
                             <i class="fa-solid fa-user-nurse text-[10px]"></i>
@@ -236,23 +241,23 @@
                     </button>
                     <button onclick="switchView('history')" id="nav-history" data-view="history" class="admin-only nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
                         <i class="fa-solid fa-clock-rotate-left"></i>
-                        <span>出入庫・監査履歴 (管理者専用)</span>
+                        <span>出入庫・監査履歴 (在庫管理者以上)</span>
                         <span id="nav-history-count" class="bg-slate-200 text-slate-700 text-xs px-1.5 py-0.2 rounded-full font-mono">0</span>
                     </button>
-                    <button onclick="switchView('users')" id="nav-users" data-view="users" class="admin-only nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
+                    <button onclick="switchView('users')" id="nav-users" data-view="users" class="sysadmin-only hidden nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
                         <i class="fa-solid fa-users-gear"></i>
-                        <span>アカウント権限管理</span>
+                        <span>アカウント権限管理 (システム管理者専用)</span>
                     </button>
                 </nav>
             </div>
         </header>
 
-        <!-- 管理者用クイック管理アクションバー（PC・スマホ両対応） -->
+        <!-- 在庫管理者・システム管理者用クイック管理アクションバー（PC・スマホ両対応） -->
         <div id="admin-quick-console" class="admin-only bg-red-50/90 border-b border-red-200/80">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-2 min-w-0">
-                    <span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold shrink-0">
-                        <i class="fa-solid fa-sliders mr-1"></i>管理者コンソール
+                    <span id="admin-console-badge" class="px-2 py-0.5 rounded bg-red-600 text-white font-bold shrink-0">
+                        <i class="fa-solid fa-sliders mr-1"></i>在庫管理コンソール
                     </span>
                     <span id="admin-device-hint" class="text-red-900 font-medium truncate">PC・スマートフォンどちらからでも入庫・棚卸・QR発行・履歴調査が可能です</span>
                 </div>
@@ -263,7 +268,7 @@
                     <button type="button" onclick="openQuickStockAdjustPicker()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold whitespace-nowrap transition-colors">
                         <i class="fa-solid fa-clipboard-check mr-1"></i>入庫/棚卸
                     </button>
-                    <button type="button" onclick="syncAllToFirestore(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold whitespace-nowrap transition-colors">
+                    <button type="button" onclick="syncAllToFirestore(true)" class="sysadmin-only hidden px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold whitespace-nowrap transition-colors">
                         <i class="fa-solid fa-cloud-arrow-up mr-1"></i>サーバー同期
                     </button>
                     <button type="button" onclick="switchView('history')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-red-100 text-red-800 border border-red-300 font-bold whitespace-nowrap transition-colors">
@@ -552,20 +557,20 @@
             </section>
 
             <!-- ==========================================
-                 VIEW 4: アカウント権限管理画面 (管理者専用)
+                 VIEW 4: アカウント権限管理画面 (システム管理者専用)
             =========================================== -->
-            <section id="view-users" class="view-section admin-only hidden space-y-5">
+            <section id="view-users" class="view-section sysadmin-only hidden space-y-5">
                 <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs flex items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-                            <i class="fa-solid fa-users-gear text-slate-700"></i>
-                            隊員アカウント・権限管理
+                            <i class="fa-solid fa-users-gear text-purple-700"></i>
+                            隊員アカウント・権限管理（システム管理者専用）
                         </h2>
-                        <p class="text-xs text-slate-500 mt-0.5">隊員アカウントの登録や管理者/利用者ロールの変更を行います</p>
+                        <p class="text-xs text-slate-500 mt-0.5">在庫管理者・利用者・システム管理者の登録、ロール変更、アカウント削除を一元管理します</p>
                     </div>
-                    <button type="button" onclick="openAddUserModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors">
+                    <button type="button" onclick="openAddUserModal()" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors">
                         <i class="fa-solid fa-user-plus"></i>
-                        <span>隊員を追加</span>
+                        <span>アカウント追加</span>
                     </button>
                 </div>
 
@@ -578,7 +583,7 @@
                                     <th class="py-3.5 px-4">氏名・階級</th>
                                     <th class="py-3.5 px-4">職員ID / メール</th>
                                     <th class="py-3.5 px-4">権限ロール</th>
-                                    <th class="py-3.5 px-4 text-right">権限操作</th>
+                                    <th class="py-3.5 px-4 text-right">権限変更・削除</th>
                                 </tr>
                             </thead>
                             <tbody id="users-tbody" class="divide-y divide-slate-100 text-sm">
@@ -776,12 +781,13 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">権限ロール *</label>
                     <select id="new-user-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
                         <option value="user">利用者（救急隊員・スタッフ）</option>
-                        <option value="admin">管理者（資機材管理責任者）</option>
+                        <option value="admin">在庫管理者（資機材・在庫管理担当）</option>
+                        <option value="sysadmin">システム管理者（全権限・アカウント管理）</option>
                     </select>
                 </div>
                 <div class="pt-2 flex justify-end gap-2">
                     <button type="button" onclick="closeModal('user-modal')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">キャンセル</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-900 text-white">登録する</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-purple-700 hover:bg-purple-800 text-white">登録する</button>
                 </div>
             </form>
         </div>
@@ -879,16 +885,16 @@
                 'resetHistoryFilters', 'exportHistoryCSV', 'renderHistory', 'openAddUserModal',
                 'closeModal', 'handleItemFormSubmit',
                 'handleStockAdjustSubmit', 'updateAdjustFormUI', 'applyReasonPreset',
-                'handleAddUserSubmit', 'traceItemHistory', 'openStockModal', 'deleteItem',
-                'toggleUserRole', 'deleteUser', 'connectFirebaseServer', 'disconnectFirebaseServer', 'syncAllToFirestore'
-            ];
-            names.forEach((fnName) => {
-                if (typeof window[fnName] !== 'function') {
-                    window[fnName] = function () {};
-                }
-            });
-        }
-        ensureGlobalHandlerStubs();
+            'handleAddUserSubmit', 'traceItemHistory', 'openStockModal', 'deleteItem',
+            'toggleUserRole', 'changeUserRole', 'deleteUser', 'connectFirebaseServer', 'disconnectFirebaseServer', 'syncAllToFirestore'
+        ];
+        names.forEach((fnName) => {
+            if (typeof window[fnName] !== 'function') {
+                window[fnName] = function () {};
+            }
+        });
+    }
+    ensureGlobalHandlerStubs();
 
         const STORAGE_KEYS = {
             INVENTORY: 'ems_stock_inventory_prod_v1',
@@ -1114,28 +1120,49 @@
             try {
                 const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
                 for (const item of inventory) {
-                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'inventory', String(item.id)), item);
+                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'inventory', String(item.id)), item, { merge: true });
                 }
-                for (const log of historyLogs.slice(0, 100)) {
-                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'audit_logs', String(log.id)), log);
+                for (const log of historyLogs) {
+                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'audit_logs', String(log.id)), log, { merge: true });
                 }
                 for (const u of users) {
-                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'users', String(u.id)), u);
+                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'users', String(u.id)), u, { merge: true });
                 }
                 if (notifyUser) {
-                    showToast('サーバー保存完了', 'ログイン情報・在庫・監査履歴をサーバーへ同期しました。', 'success');
+                    showToast('サーバー同期完了', '最新の在庫・履歴・アカウント情報をサーバーへ保存しました。', 'success');
                 }
             } catch (e) {
-                console.warn('Firestore sync error:', e);
                 if (notifyUser) {
-                    showToast('同期エラー', `サーバー保存に失敗しました: ${e.message}`, 'error');
+                    showToast('サーバー同期エラー', 'サーバーへの書き込み中にエラーが発生しました。', 'error');
                 }
             }
         }
 
+        function isInventoryAdminRole(role) {
+            return role === 'admin' || role === 'sysadmin';
+        }
+
+        function isSystemAdminRole(role) {
+            return role === 'sysadmin';
+        }
+
+        function getRoleDisplayName(role) {
+            if (role === 'sysadmin') return 'システム管理者';
+            if (role === 'admin') return '在庫管理者';
+            return '利用者';
+        }
+
         function requireAdminPermission(actionName) {
-            if (!currentUser || currentUser.role !== 'admin') {
-                showToast('アクセス権限エラー', `「${actionName}」は管理者（Admin）のみ実行できます。`, 'error');
+            if (!currentUser || !isInventoryAdminRole(currentUser.role)) {
+                showToast('アクセス権限エラー', `「${actionName}」は在庫管理者またはシステム管理者のみ実行できます。`, 'error');
+                return false;
+            }
+            return true;
+        }
+
+        function requireSysAdminPermission(actionName) {
+            if (!currentUser || !isSystemAdminRole(currentUser.role)) {
+                showToast('システム管理者権限エラー', `「${actionName}」はシステム管理者のみ実行できます。`, 'error');
                 return false;
             }
             return true;
@@ -1296,7 +1323,7 @@
                 if (existing) {
                     loginUser(existing);
                 } else {
-                    const fallbackRole = users.length === 0 ? 'admin' : 'user';
+                    const fallbackRole = users.length === 0 ? 'sysadmin' : 'user';
                     const tempUser = {
                         id: 'EMS-' + String(users.length + 1).padStart(3, '0'),
                         name: email.split('@')[0],
@@ -1311,7 +1338,7 @@
         }
 
         function loginUser(user) {
-            currentUser = { ...user };
+            currentUser = { ...user, baseRole: user.role };
             detectLoginDeviceMode();
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('hidden');
@@ -1319,18 +1346,18 @@
             renderSharedOperatorBar();
             refreshAllViews();
             const deviceLabel = detectedDeviceMode === 'mobile' ? 'スマートフォン' : 'PC';
-            showToast('ログイン成功', `${currentUser.name}（${currentUser.role === 'admin' ? '管理者' : '利用者'}・${deviceLabel}表示）で開始しました`, 'info');
+            showToast('ログイン成功', `${currentUser.name}（${getRoleDisplayName(currentUser.role)}・${deviceLabel}表示）で開始しました`, 'info');
         }
 
         function switchOperator(userId) {
             const target = users.find(u => u.id === userId);
             if (!target) return;
-            currentUser = { ...target };
+            currentUser = { ...target, baseRole: target.role };
             updateRoleUI();
             renderSharedOperatorBar();
             refreshAllViews();
             closeModal('operator-modal');
-            showToast('操作者を交代しました', `現在の操作者：${target.name}（${target.id}）`, 'info');
+            showToast('操作者を交代しました', `現在の操作者：${target.name}（${getRoleDisplayName(target.role)} / ${target.id}）`, 'info');
         }
 
         function openOperatorSwitchModal() {
@@ -1343,10 +1370,12 @@
             }
             listEl.innerHTML = users.map(u => {
                 const isCurrent = currentUser && currentUser.id === u.id;
-                const roleLabel = u.role === 'admin' ? '管理者' : '利用者';
-                const badgeClass = u.role === 'admin'
-                    ? 'bg-red-100 text-red-700'
-                    : 'bg-blue-100 text-blue-700';
+                const roleLabel = getRoleDisplayName(u.role);
+                const badgeClass = u.role === 'sysadmin'
+                    ? 'bg-purple-100 text-purple-700'
+                    : (u.role === 'admin'
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-blue-100 text-blue-700');
                 return `
                     <button type="button" onclick="switchOperator('${u.id}')"
                         class="w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
@@ -1381,7 +1410,7 @@
             if (currentUser) {
                 if (nameEl) nameEl.textContent = currentUser.name;
                 if (idEl) idEl.textContent = `(${currentUser.id})`;
-                const roleText = currentUser.role === 'admin' ? '管理者' : '利用者';
+                const roleText = getRoleDisplayName(currentUser.role);
                 if (scanLabelEl) {
                     scanLabelEl.textContent = `${currentUser.name}（${roleText} / ${currentUser.id}）`;
                 }
@@ -1420,18 +1449,31 @@
 
         function switchRole(newRole) {
             if (!currentUser) return;
+            const originRole = currentUser.baseRole || currentUser.role;
+            if (newRole === 'sysadmin' && originRole !== 'sysadmin') {
+                showToast('権限切替制限', 'システム管理者モードへはシステム管理者アカウントのみ切り替えられます。', 'error');
+                return;
+            }
+            if (newRole === 'admin' && originRole === 'user') {
+                showToast('権限切替制限', '利用者アカウントは在庫管理者モードへ昇格できません。', 'error');
+                return;
+            }
+
             currentUser.role = newRole;
-            const uIdx = users.findIndex(u => u.id === currentUser.id);
-            if (uIdx !== -1) users[uIdx].role = newRole;
-            saveStateToStorage();
+            if (originRole !== 'sysadmin') {
+                const uIdx = users.findIndex(u => u.id === currentUser.id);
+                if (uIdx !== -1) users[uIdx].role = newRole;
+                saveStateToStorage();
+            }
 
             updateRoleUI();
             refreshAllViews();
-            showToast(
-                '権限モード切替',
-                newRole === 'admin' ? '管理者モードに切り替えました（PC・スマホ両対応の管理機能が有効です）' : '利用者モードに切り替えました（出庫スキャン・照会専用）',
-                'info'
-            );
+            const msgMap = {
+                sysadmin: 'システム管理者モードに切り替えました（アカウント権限管理・全在庫管理・サーバー同期が有効です）',
+                admin: '在庫管理者モードに切り替えました（資機材登録・入庫/棚卸・監査履歴が有効です）',
+                user: '利用者モードに切り替えました（QR出庫スキャン・在庫照会専用）'
+            };
+            showToast('権限モード切替', msgMap[newRole] || '権限を切り替えました', 'info');
         }
 
         function detectLoginDeviceMode() {
@@ -1444,7 +1486,7 @@
         }
 
         function applyAutoDeviceLayout() {
-            const isAdmin = currentUser && currentUser.role === 'admin';
+            const isAdmin = currentUser && isInventoryAdminRole(currentUser.role);
             const mode = isAdmin ? detectLoginDeviceMode() : 'desktop';
 
             const mainEl = document.getElementById('main-content-container');
@@ -1512,61 +1554,102 @@
 
         function updateRoleUI() {
             if (!currentUser) return;
-            const isAdmin = currentUser.role === 'admin';
+            const isSysAdmin = isSystemAdminRole(currentUser.role);
+            const isInvAdmin = isInventoryAdminRole(currentUser.role);
+            const originRole = currentUser.baseRole || currentUser.role;
+            const canUseSysAdminBtn = originRole === 'sysadmin';
+
             const nameEl = document.getElementById('current-user-name');
             const idEl = document.getElementById('current-user-id');
             if (nameEl) nameEl.textContent = currentUser.name;
             if (idEl) idEl.textContent = `ID: ${currentUser.id}`;
 
             const badge = document.getElementById('header-role-badge');
+            const consoleBadge = document.getElementById('admin-console-badge');
+            const btnSysAdmin = document.getElementById('role-btn-sysadmin');
             const btnAdmin = document.getElementById('role-btn-admin');
             const btnUser = document.getElementById('role-btn-user');
             const mainEl = document.getElementById('main-content-container');
 
-            if (isAdmin) {
+            if (btnSysAdmin) {
+                if (canUseSysAdminBtn) {
+                    btnSysAdmin.classList.remove('hidden');
+                } else {
+                    btnSysAdmin.classList.add('hidden');
+                }
+            }
+
+            if (isSysAdmin) {
                 if (badge) {
-                    badge.textContent = '管理者モード';
+                    badge.textContent = 'システム管理者';
+                    badge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-purple-100 text-purple-800';
+                }
+                if (consoleBadge) {
+                    consoleBadge.innerHTML = '<i class="fa-solid fa-crown mr-1"></i>システム管理コンソール';
+                    consoleBadge.className = 'px-2 py-0.5 rounded bg-purple-700 text-white font-bold shrink-0';
+                }
+                if (btnSysAdmin) btnSysAdmin.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 bg-purple-700 text-white shadow-2xs';
+                if (btnAdmin) btnAdmin.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 text-slate-600 hover:text-slate-900';
+                if (btnUser) btnUser.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 text-slate-600 hover:text-slate-900';
+                document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+                document.querySelectorAll('.sysadmin-only').forEach(el => el.classList.remove('hidden'));
+                applyAutoDeviceLayout();
+            } else if (isInvAdmin) {
+                if (badge) {
+                    badge.textContent = '在庫管理者';
                     badge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-700';
                 }
+                if (consoleBadge) {
+                    consoleBadge.innerHTML = '<i class="fa-solid fa-sliders mr-1"></i>在庫管理コンソール';
+                    consoleBadge.className = 'px-2 py-0.5 rounded bg-red-600 text-white font-bold shrink-0';
+                }
+                if (btnSysAdmin) btnSysAdmin.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 text-slate-600 hover:text-slate-900';
                 if (btnAdmin) btnAdmin.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 bg-red-600 text-white shadow-2xs';
                 if (btnUser) btnUser.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 text-slate-600 hover:text-slate-900';
                 document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+                document.querySelectorAll('.sysadmin-only').forEach(el => el.classList.add('hidden'));
                 applyAutoDeviceLayout();
             } else {
                 if (badge) {
                     badge.textContent = '利用者モード';
                     badge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-700';
                 }
+                if (btnSysAdmin) btnSysAdmin.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 text-slate-600 hover:text-slate-900';
                 if (btnAdmin) btnAdmin.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 text-slate-600 hover:text-slate-900';
                 if (btnUser) btnUser.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 bg-blue-600 text-white shadow-2xs';
                 document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
+                document.querySelectorAll('.sysadmin-only').forEach(el => el.classList.add('hidden'));
                 applyAutoDeviceLayout();
                 if (mainEl) {
                     mainEl.classList.remove('max-w-md');
                     mainEl.classList.add('max-w-7xl');
                 }
+            }
 
-                const adminViews = ['view-history', 'view-users'];
-                const isViewingAdminTab = adminViews.some(id => {
-                    const el = document.getElementById(id);
-                    return el && !el.classList.contains('hidden');
-                });
-                if (isViewingAdminTab) {
-                    switchView('scan');
-                    return;
-                }
+            if (currentViewName === 'users' && !isSysAdmin) {
+                switchView('scan');
+                return;
+            }
+            if (currentViewName === 'history' && !isInvAdmin) {
+                switchView('scan');
+                return;
             }
             applyTabStyles(currentViewName);
         }
 
         function applyTabStyles(activeViewName) {
-            const isAdmin = currentUser && currentUser.role === 'admin';
-            const activeClass = isAdmin
-                ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-red-600 text-white shadow-sm ring-2 ring-red-200'
-                : 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-blue-600 text-white shadow-sm ring-2 ring-blue-200';
-            const inactiveClass = isAdmin
-                ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-red-50 hover:text-red-700'
-                : 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-blue-50 hover:text-blue-700';
+            const isSysAdmin = currentUser && isSystemAdminRole(currentUser.role);
+            const isInvAdmin = currentUser && isInventoryAdminRole(currentUser.role);
+            const activeClass = isSysAdmin
+                ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-purple-700 text-white shadow-sm ring-2 ring-purple-200'
+                : (isInvAdmin
+                    ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-red-600 text-white shadow-sm ring-2 ring-red-200'
+                    : 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-blue-600 text-white shadow-sm ring-2 ring-blue-200');
+            const inactiveClass = isSysAdmin
+                ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-purple-50 hover:text-purple-700'
+                : (isInvAdmin
+                    ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-red-50 hover:text-red-700'
+                    : 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-blue-50 hover:text-blue-700');
 
             document.querySelectorAll('.nav-tab').forEach(tab => {
                 const tabView = tab.dataset.view || tab.id.replace('nav-', '');
@@ -1578,9 +1661,12 @@
         // 5. 画面タブ切り替え
         // ==========================================
         function switchView(viewName) {
-            const adminOnlyViews = ['history', 'users'];
-            if (adminOnlyViews.includes(viewName) && (!currentUser || currentUser.role !== 'admin')) {
-                showToast('アクセス制限', 'この画面は管理者（Admin）専用です。一般利用者はアクセスできません。', 'error');
+            if (viewName === 'users' && (!currentUser || !isSystemAdminRole(currentUser.role))) {
+                showToast('アクセス制限', 'アカウント権限管理はシステム管理者専用です。', 'error');
+                return;
+            }
+            if (viewName === 'history' && (!currentUser || !isInventoryAdminRole(currentUser.role))) {
+                showToast('アクセス制限', '出入庫・監査履歴は在庫管理者またはシステム管理者専用です。', 'error');
                 return;
             }
 
@@ -2116,15 +2202,16 @@
         // 9. ユーザー権限管理 & 監査履歴トレース & CSV出力
         // ==========================================
         function openAddUserModal() {
-            if (!requireAdminPermission('新規隊員アカウント追加')) return;
+            if (!requireSysAdminPermission('新規アカウント追加')) return;
             document.getElementById('new-user-name').value = '';
             document.getElementById('new-user-email').value = '';
+            document.getElementById('new-user-role').value = 'user';
             document.getElementById('user-modal').classList.remove('hidden');
         }
 
         function handleAddUserSubmit(e) {
             e.preventDefault();
-            if (!requireAdminPermission('新規隊員アカウント登録')) return;
+            if (!requireSysAdminPermission('新規アカウント登録')) return;
             const name = document.getElementById('new-user-name').value.trim();
             const email = document.getElementById('new-user-email').value.trim();
             const role = document.getElementById('new-user-role').value;
@@ -2136,25 +2223,36 @@
             saveStateToStorage();
             closeModal('user-modal');
             renderUsers();
-            showToast('隊員登録完了', `${name} を追加しました。`, 'success');
+            renderSharedOperatorBar();
+            showToast('アカウント登録完了', `${name}（${getRoleDisplayName(role)}）を追加しました。`, 'success');
         }
 
-        function toggleUserRole(userId) {
-            if (!requireAdminPermission('アカウント権限の変更')) return;
+        function changeUserRole(userId, newRole) {
+            if (!requireSysAdminPermission('アカウント権限の変更')) return;
             const u = users.find(x => x.id === userId);
             if (!u) return;
-            u.role = u.role === 'admin' ? 'user' : 'admin';
+            if (!['user', 'admin', 'sysadmin'].includes(newRole)) return;
+            u.role = newRole;
             if (currentUser && currentUser.id === u.id) {
-                currentUser.role = u.role;
+                currentUser.role = newRole;
+                currentUser.baseRole = newRole;
                 updateRoleUI();
             }
             saveStateToStorage();
             renderUsers();
-            showToast('権限変更', `${u.name} の権限を「${u.role === 'admin' ? '管理者' : '利用者'}」に変更しました。`, 'info');
+            renderSharedOperatorBar();
+            showToast('権限変更完了', `${u.name} の権限を「${getRoleDisplayName(newRole)}」に変更しました。`, 'info');
+        }
+
+        function toggleUserRole(userId) {
+            const u = users.find(x => x.id === userId);
+            if (!u) return;
+            const nextRole = u.role === 'user' ? 'admin' : (u.role === 'admin' ? 'sysadmin' : 'user');
+            changeUserRole(userId, nextRole);
         }
 
         async function deleteUser(userId) {
-            if (!requireAdminPermission('隊員アカウントの削除')) return;
+            if (!requireSysAdminPermission('隊員アカウントの削除')) return;
             const target = users.find(x => x.id === userId);
             if (!target) return;
             if (currentUser && currentUser.id === target.id) {
@@ -2187,12 +2285,16 @@
             const tbody = document.getElementById('users-tbody');
             if (!tbody) return;
             if (users.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">登録済みの隊員アカウントはありません</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">登録済みのアカウントはありません</td></tr>';
                 return;
             }
             tbody.innerHTML = users.map(u => {
-                const isAdmin = u.role === 'admin';
                 const isSelf = currentUser && currentUser.id === u.id;
+                const roleBadge = u.role === 'sysadmin'
+                    ? '<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-purple-100 text-purple-800">システム管理者</span>'
+                    : (u.role === 'admin'
+                        ? '<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-red-100 text-red-700">在庫管理者</span>'
+                        : '<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-100 text-blue-700">利用者</span>');
                 return `
                     <tr class="hover:bg-slate-50">
                         <td class="py-3 px-4 font-mono text-xs font-bold text-slate-600">${u.id}</td>
@@ -2201,17 +2303,15 @@
                             ${isSelf ? '<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">現在操作中</span>' : ''}
                         </td>
                         <td class="py-3 px-4 text-xs text-slate-600">${u.email}</td>
-                        <td class="py-3 px-4">
-                            ${isAdmin
-                                ? '<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-red-100 text-red-700">管理者 (Admin)</span>'
-                                : '<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-100 text-blue-700">利用者 (隊員)</span>'
-                            }
-                        </td>
+                        <td class="py-3 px-4">${roleBadge}</td>
                         <td class="py-3 px-4 text-right whitespace-nowrap">
                             <div class="inline-flex items-center gap-1.5">
-                                <button onclick="toggleUserRole('${u.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
-                                    ${isAdmin ? '利用者へ変更' : '管理者へ昇格'}
-                                </button>
+                                <select onchange="changeUserRole('${u.id}', this.value)" aria-label="${u.name}の権限変更"
+                                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 outline-none">
+                                    <option value="user" ${u.role === 'user' ? 'selected' : ''}>利用者</option>
+                                    <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>在庫管理者</option>
+                                    <option value="sysadmin" ${u.role === 'sysadmin' ? 'selected' : ''}>システム管理者</option>
+                                </select>
                                 <button onclick="deleteUser('${u.id}')" ${isSelf ? 'disabled' : ''} title="${isSelf ? '現在操作中のアカウントは削除できません' : 'このアカウントを削除'}"
                                     class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                                         isSelf
@@ -2357,9 +2457,11 @@
 
                 const deltaClass = h.delta < 0 ? 'text-red-600 bg-red-50 border-red-100' : (h.delta > 0 ? 'text-emerald-600 bg-emerald-50 border-emerald-100' : 'text-slate-600 bg-slate-100 border-slate-200');
                 const deltaStr = h.delta > 0 ? `+${h.delta}` : `${h.delta}`;
-                const roleTag = h.userRole === 'admin'
-                    ? '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-red-50 text-red-600 border border-red-200 ml-1">管理者</span>'
-                    : '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-50 text-blue-600 border border-blue-200 ml-1">利用者</span>';
+                const roleTag = h.userRole === 'sysadmin'
+                    ? '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-purple-50 text-purple-700 border border-purple-200 ml-1">システム管理者</span>'
+                    : (h.userRole === 'admin'
+                        ? '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-red-50 text-red-600 border border-red-200 ml-1">在庫管理者</span>'
+                        : '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-50 text-blue-600 border border-blue-200 ml-1">利用者</span>');
 
                 return `
                     <tr class="hover:bg-slate-50/90 transition-colors">
@@ -2563,7 +2665,7 @@
             const keyword = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
             const catVal = document.getElementById('category-filter')?.value || 'ALL';
             const statusVal = document.getElementById('status-filter')?.value || 'ALL';
-            const isAdmin = currentUser && currentUser.role === 'admin';
+            const isAdmin = currentUser && isInventoryAdminRole(currentUser.role);
 
             const filtered = inventory.filter(item => {
                 if (catVal !== 'ALL' && item.category !== catVal) return false;
@@ -2745,6 +2847,7 @@
             openStockModal,
             deleteItem,
             toggleUserRole,
+            changeUserRole,
             deleteUser,
             connectFirebaseServer,
             disconnectFirebaseServer,
