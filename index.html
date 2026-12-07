@@ -569,6 +569,10 @@
                             <i class="fa-solid fa-rotate-left"></i>
                             <span>管理者リセット</span>
                         </button>
+                        <button type="button" onclick="resetAllAccounts()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-users-slash"></i>
+                            <span>アカウント全初期化</span>
+                        </button>
                         <button type="button" onclick="syncAllToFirestore(true)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors">
                             <i class="fa-solid fa-cloud-arrow-up"></i>
                             <span>サーバー同期</span>
@@ -892,7 +896,7 @@
                 'openAddUserModal', 'closeModal', 'handleItemFormSubmit',
                 'handleStockAdjustSubmit', 'updateAdjustFormUI', 'applyReasonPreset',
                 'handleAddUserSubmit', 'traceItemHistory', 'openStockModal',
-                'deleteItem', 'changeUserRole', 'deleteUser', 'resetAdminAccount',
+                'deleteItem', 'changeUserRole', 'deleteUser', 'resetAdminAccount', 'resetAllAccounts',
                 'connectFirebaseServer', 'disconnectFirebaseServer', 'syncAllToFirestore'
             ];
             names.forEach((fnName) => {
@@ -2305,6 +2309,51 @@
             showToast('管理者リセット完了', `${currentAdmin.name} の在庫管理者権限を解除しました。新しい在庫管理者を指定または新規登録できます。`, 'success');
         }
 
+        // 登録されているすべての隊員アカウント情報を初期化する処理
+        async function resetAllAccounts() {
+            if (!requireAdminPermission('登録済みアカウント情報の全初期化')) return;
+            if (users.length === 0) {
+                showToast('アカウント未登録', '現在、初期化すべき登録済みアカウントはありません。', 'info');
+                return;
+            }
+            const ok = window.confirm(
+                `現在登録されているすべての隊員アカウント情報（全${users.length}件）を初期化してログアウトしますか？\n※ 在庫データおよび出入庫・監査履歴は保持されます。`
+            );
+            if (!ok) return;
+
+            const prevUsers = [...users];
+            users = [];
+            currentUser = null;
+
+            try {
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify([]));
+                localStorage.removeItem(STORAGE_KEYS.SESSION_USER);
+            } catch (e) {
+                console.warn('Local storage account reset warning:', e);
+            }
+
+            if (isCloudMode && firestoreDb) {
+                try {
+                    const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                    for (const u of prevUsers) {
+                        if (u && u.id) {
+                            await fsMod.deleteDoc(fsMod.doc(firestoreDb, 'users', String(u.id)));
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Firestore users reset warning:', e);
+                }
+            }
+
+            stopCameraScanner();
+            refreshRegisterRoleOptions();
+            renderSharedOperatorBar();
+            renderUsers();
+            document.getElementById('app-shell')?.classList.add('hidden');
+            document.getElementById('login-screen')?.classList.remove('hidden');
+            showToast('アカウント初期化完了', '登録されていたすべてのアカウント情報を初期化しました。新しいアカウントを登録またはログインしてください。', 'success');
+        }
+
         async function deleteUser(userId) {
             if (!requireAdminPermission('隊員アカウントの削除')) return;
             const target = users.find(x => x.id === userId);
@@ -2902,6 +2951,7 @@
             deleteItem,
             changeUserRole,
             resetAdminAccount,
+            resetAllAccounts,
             deleteUser,
             connectFirebaseServer,
             disconnectFirebaseServer,
