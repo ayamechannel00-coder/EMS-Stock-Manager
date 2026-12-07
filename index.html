@@ -420,7 +420,7 @@
                                     <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-3 border border-slate-700">
                                         <i class="fa-solid fa-qrcode text-2xl text-red-500"></i>
                                     </div>
-                                    <p class="font-bold text-sm mb-1">カメラは現在待機中です</p>
+                                    <p id="scanner-status-text" class="font-bold text-sm mb-1">カメラは現在待機中です</p>
                                     <p class="text-xs text-slate-400 max-w-xs mb-4">下のボタンからカメラを起動するか、右側のシミュレーターで即座にQR読取をテストできます。</p>
                                     <button onclick="startCameraScanner()" id="btn-start-camera" class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-xl shadow-lg transition-all flex items-center gap-2">
                                         <i class="fa-solid fa-video"></i>
@@ -428,6 +428,14 @@
                                     </button>
                                 </div>
                                 <div id="scanner-laser" class="scanner-laser hidden"></div>
+                            </div>
+
+                            <div id="scan-live-result" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <span class="font-bold">直近のQR読取：</span>
+                                    <span id="scan-live-result-text" class="font-mono font-bold"></span>
+                                </div>
+                                <span id="scan-live-result-badge" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold shrink-0">処理済</span>
                             </div>
 
                             <div id="camera-controls" class="hidden flex justify-center">
@@ -1743,6 +1751,14 @@
                 stopCameraScanner();
             }
             refreshAllViews();
+
+            if (viewName === 'scan' && !isScanning) {
+                setTimeout(() => {
+                    if (currentViewName === 'scan' && !isScanning) {
+                        startCameraScanner();
+                    }
+                }, 80);
+            }
         }
 
         // ==========================================
@@ -1758,26 +1774,34 @@
 
         async function startCameraScanner() {
             if (isScanning) return;
+            const statusEl = document.getElementById('scanner-status-text');
             if (typeof Html5Qrcode === 'undefined') {
+                if (statusEl) statusEl.textContent = 'QRスキャナーライブラリ未読込';
                 showToast('ライブラリ未読込', 'QRスキャナーライブラリが読み込まれていません。シミュレーターをご利用ください。', 'warning');
                 return;
             }
+            if (statusEl) statusEl.textContent = 'カメラを起動中...（アクセス許可をご確認ください）';
             try {
-                html5QrCode = new Html5Qrcode("qr-reader");
-                document.getElementById('scanner-placeholder')?.classList.add('hidden');
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("qr-reader");
+                }
                 document.getElementById('scanner-laser')?.classList.remove('hidden');
                 document.getElementById('camera-controls')?.classList.remove('hidden');
 
                 await html5QrCode.start(
                     { facingMode: "environment" },
-                    { fps: 10, qrbox: { width: 220, height: 220 } },
+                    { fps: 12, qrbox: { width: 220, height: 220 } },
                     (decodedText) => {
                         handleQrDecoded(decodedText);
                     },
                     () => {}
                 );
                 isScanning = true;
+                document.getElementById('scanner-placeholder')?.classList.add('hidden');
+                showToast('カメラ起動完了', 'QRコードを枠内に映すと自動で出庫処理されます。', 'info');
             } catch (err) {
+                isScanning = false;
+                if (statusEl) statusEl.textContent = 'カメラを起動できませんでした';
                 document.getElementById('scanner-placeholder')?.classList.remove('hidden');
                 document.getElementById('scanner-laser')?.classList.add('hidden');
                 document.getElementById('camera-controls')?.classList.add('hidden');
@@ -1786,27 +1810,75 @@
         }
 
         async function stopCameraScanner() {
-            if (html5QrCode && isScanning) {
+            const wasScanning = isScanning;
+            isScanning = false;
+            if (html5QrCode && wasScanning) {
                 try {
                     await html5QrCode.stop();
+                } catch (e) {}
+                try {
                     html5QrCode.clear();
                 } catch (e) {}
             }
-            isScanning = false;
+            const statusEl = document.getElementById('scanner-status-text');
+            if (statusEl) statusEl.textContent = 'カメラは現在待機中です';
             document.getElementById('scanner-placeholder')?.classList.remove('hidden');
             document.getElementById('scanner-laser')?.classList.add('hidden');
             document.getElementById('camera-controls')?.classList.add('hidden');
         }
 
+        function extractCodeFromQrPayload(rawText) {
+            const trimmed = (rawText || '').trim();
+            if (!trimmed) return '';
+            // JSON形式 {"code":"EMS-AIR-001"} への対応
+            if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+                try {
+                    const obj = JSON.parse(trimmed);
+                    if (obj && (obj.code || obj.itemCode || obj.id)) {
+                        return String(obj.code || obj.itemCode || obj.id).trim();
+                    }
+                } catch (e) {}
+            }
+            // URLクエリ ?code=EMS-AIR-001 への対応
+            if (trimmed.includes('code=')) {
+                try {
+                    const match = trimmed.match(/[?&]code=([^&#]+)/i);
+                    if (match && match[1]) {
+                        return decodeURIComponent(match[1]).trim();
+                    }
+                } catch (e) {}
+            }
+            return trimmed;
+        }
+
+        function updateScanLiveBanner(rawText, summaryText, isSuccess) {
+            const box = document.getElementById('scan-live-result');
+            const txt = document.getElementById('scan-live-result-text');
+            const badge = document.getElementById('scan-live-result-badge');
+            if (!box || !txt || !badge) return;
+            box.classList.remove('hidden');
+            txt.textContent = `${rawText} → ${summaryText}`;
+            if (isSuccess) {
+                box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2';
+                badge.className = 'px-2 py-0.5 rounded bg-emerald-600 text-white font-bold shrink-0';
+                badge.textContent = '出庫完了';
+            } else {
+                box.className = 'p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-center justify-between gap-2';
+                badge.className = 'px-2 py-0.5 rounded bg-red-600 text-white font-bold shrink-0';
+                badge.textContent = '要確認';
+            }
+        }
+
         function handleQrDecoded(rawCode) {
+            const extracted = extractCodeFromQrPayload(rawCode);
             const now = Date.now();
-            if (rawCode === lastScannedCode && (now - lastScanTime) < 1800) {
+            if (extracted === lastScannedCode && (now - lastScanTime) < 1500) {
                 return;
             }
-            lastScannedCode = rawCode;
+            lastScannedCode = extracted;
             lastScanTime = now;
 
-            processOutboundByCode(rawCode, 'カメラQRスキャン');
+            processOutboundByCode(extracted, 'カメラQRスキャン', rawCode);
 
             const toggle = document.getElementById('continuous-scan-toggle');
             const isContinuous = toggle ? toggle.checked : true;
@@ -1829,12 +1901,14 @@
             processOutboundByCode(code, 'QRシミュレーター出庫');
         }
 
-        function processOutboundByCode(code, methodLabel) {
-            const cleanCode = code.trim().toUpperCase();
+        function processOutboundByCode(code, methodLabel, rawPayload = null) {
+            const cleanCode = extractCodeFromQrPayload(code).toUpperCase();
+            const displayRaw = rawPayload || cleanCode;
             const item = inventory.find(i => i.code.toUpperCase() === cleanCode);
 
             if (!item) {
                 playFeedbackSound('error');
+                updateScanLiveBanner(displayRaw, `未登録コード (${cleanCode})`, false);
                 showToast('未登録のQRコード', `管理コード「${cleanCode}」は資機材マスタに存在しません。`, 'error');
                 return;
             }
@@ -1844,6 +1918,7 @@
 
             if (item.stock <= 0) {
                 playFeedbackSound('error');
+                updateScanLiveBanner(displayRaw, `${item.name} 在庫0（出庫不可）`, false);
                 showToast('在庫切れエラー', `「${item.name}」は現在在庫が0のため出庫できません。`, 'error');
                 return;
             }
@@ -1870,6 +1945,7 @@
             });
 
             playFeedbackSound('success');
+            updateScanLiveBanner(displayRaw, `${item.name} -${actualDeduct}${item.unit} (${beforeStock}→${afterStock})`, true);
 
             if (item.stock <= item.minStock) {
                 showToast(
