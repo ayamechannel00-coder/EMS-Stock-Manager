@@ -1362,9 +1362,22 @@
         function handleAuthSubmit(e) {
             e.preventDefault();
             const email = document.getElementById('auth-email').value.trim();
-            if (!email) return;
+            const password = document.getElementById('auth-password').value;
+            if (!email || !password) {
+                showToast('入力エラー', '職員ID / メールアドレスとパスワードを入力してください。', 'error');
+                return;
+            }
 
             if (authMode === 'register') {
+                const duplicate = users.find(u =>
+                    u.email.toLowerCase() === email.toLowerCase() ||
+                    u.id.toLowerCase() === email.toLowerCase()
+                );
+                if (duplicate) {
+                    showToast('登録エラー', 'この職員ID / メールアドレスは既に登録されています。ログイン画面からログインしてください。', 'error');
+                    return;
+                }
+
                 const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
                 let requestedRole = normalizeRole(document.getElementById('auth-role').value);
                 const existingAdmin = getExistingAdminUser();
@@ -1378,6 +1391,7 @@
                     id: 'EMS-' + String(users.length + 1).padStart(3, '0'),
                     name,
                     email,
+                    password,
                     role: requestedRole
                 };
                 users.push(newUser);
@@ -1385,23 +1399,33 @@
                 loginUser(newUser);
                 showToast('アカウント登録完了', `${name}（${getRoleDisplayName(requestedRole)}）としてログインしました。`, 'success');
             } else {
-                const existing = users.find(u => u.email.toLowerCase() === email.toLowerCase());
-                if (existing) {
-                    existing.role = normalizeRole(existing.role);
-                    loginUser(existing);
-                } else {
-                    const hasAdmin = Boolean(getExistingAdminUser());
-                    const assignedRole = (!hasAdmin && users.length === 0) ? 'admin' : 'user';
-                    const tempUser = {
-                        id: 'EMS-' + String(users.length + 1).padStart(3, '0'),
-                        name: email.split('@')[0],
-                        email,
-                        role: assignedRole
-                    };
-                    users.push(tempUser);
-                    saveStateToStorage();
-                    loginUser(tempUser);
+                if (users.length === 0) {
+                    showToast('未登録エラー', 'アカウントがまだ登録されていません。「新規隊員登録」から登録してください。', 'error');
+                    switchAuthTab('register');
+                    return;
                 }
+
+                const existing = users.find(u =>
+                    u.email.toLowerCase() === email.toLowerCase() ||
+                    u.id.toLowerCase() === email.toLowerCase()
+                );
+                if (!existing) {
+                    showToast('ログイン失敗', '登録されていない職員ID / メールアドレスです。「新規隊員登録」から登録してください。', 'error');
+                    return;
+                }
+
+                if (existing.password && existing.password !== password) {
+                    showToast('パスワード不一致', 'パスワードが正しくありません。', 'error');
+                    return;
+                }
+
+                if (!existing.password) {
+                    existing.password = password;
+                    saveStateToStorage();
+                }
+
+                existing.role = normalizeRole(existing.role);
+                loginUser(existing);
             }
         }
 
@@ -2252,10 +2276,19 @@
             if (!requireAdminPermission('新規利用者アカウント登録')) return;
             const name = document.getElementById('new-user-name').value.trim();
             const email = document.getElementById('new-user-email').value.trim();
+            const duplicate = users.find(u =>
+                u.email.toLowerCase() === email.toLowerCase() ||
+                u.id.toLowerCase() === email.toLowerCase()
+            );
+            if (duplicate) {
+                showToast('登録エラー', '同じ職員ID / メールアドレスの隊員が既に登録されています。', 'error');
+                return;
+            }
             const newUser = {
                 id: 'EMS-' + String(users.length + 1).padStart(3, '0'),
                 name,
                 email,
+                password: '',
                 role: 'user'
             };
             users.push(newUser);
@@ -2264,7 +2297,7 @@
             closeModal('user-modal');
             renderUsers();
             renderSharedOperatorBar();
-            showToast('利用者登録完了', `${name}（利用者）を追加しました。`, 'success');
+            showToast('利用者登録完了', `${name}（利用者）を追加しました。初回ログイン時に入力したパスワードが設定されます。`, 'success');
         }
 
         function changeUserRole(userId, newRole) {
