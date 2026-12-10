@@ -30,6 +30,7 @@
             font-family: 'Inter', 'Noto Sans JP', sans-serif;
             background-color: #f8fafc;
             color: #0f172a;
+            overflow-x: hidden;
         }
         /* スキャンアニメーション */
         @keyframes scanline {
@@ -152,10 +153,10 @@
     <!-- ==========================================
          メインアプリケーション画面
     =========================================== -->
-    <div id="app-shell" class="hidden flex-1 flex flex-col">
+    <div id="app-shell" class="hidden flex-1 flex flex-col w-full max-w-full overflow-x-hidden">
         <!-- 共用端末・現在の操作者バー（最上部） -->
         <div id="shared-operator-bar" class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-35">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2 text-xs min-w-0">
                     <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold shrink-0">
                         <i class="fa-solid fa-mobile-screen-button mr-1"></i>共用端末操作中
@@ -176,37 +177,37 @@
 
         <!-- トップナビゲーションバー -->
         <header class="bg-white border-b border-slate-200 sticky top-[41px] z-30 shadow-sm">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[3.75rem] py-1.5 flex items-center justify-between gap-2">
                 <!-- ロゴ -->
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 bg-slate-950 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 overflow-hidden p-0.5">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 bg-slate-950 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 overflow-hidden p-0.5">
                         <img src="./EMS.png" alt="EMS Stock" class="w-full h-full object-contain rounded-lg">
                     </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="font-bold text-slate-900 text-base sm:text-lg tracking-tight">EMS Stock</span>
-                            <span id="header-role-badge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-700">在庫管理者</span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 sm:gap-2">
+                            <span class="font-bold text-slate-900 text-sm sm:text-lg tracking-tight truncate">EMS Stock</span>
+                            <span id="header-role-badge" class="text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-md bg-red-100 text-red-700 shrink-0">在庫管理者</span>
                         </div>
                         <p class="text-[11px] text-slate-500 hidden sm:block">救急資機材 リアルタイム在庫・QR出庫管理</p>
                     </div>
                 </div>
 
                 <!-- 権限クイック切替 & ユーザーメニュー -->
-                <div class="flex items-center gap-1.5 sm:gap-3">
+                <div class="flex items-center gap-1 sm:gap-3 shrink-0">
                     <!-- 権限スイッチピル（在庫管理者・利用者の2種類のみ） -->
                     <div class="bg-slate-100 p-0.5 rounded-lg flex items-center border border-slate-200">
-                        <button onclick="switchRole('admin')" id="role-btn-admin" class="px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1">
+                        <button onclick="switchRole('admin')" id="role-btn-admin" class="px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all flex items-center gap-1 whitespace-nowrap">
                             <i class="fa-solid fa-shield-halved text-[10px]"></i>
                             <span>在庫管理者</span>
                         </button>
-                        <button onclick="switchRole('user')" id="role-btn-user" class="px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1">
+                        <button onclick="switchRole('user')" id="role-btn-user" class="px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all flex items-center gap-1 whitespace-nowrap">
                             <i class="fa-solid fa-user-nurse text-[10px]"></i>
                             <span>利用者</span>
                         </button>
                     </div>
 
                     <!-- ログインユーザー表示 & ログアウト -->
-                    <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
+                    <div class="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 border-l border-slate-200">
                         <!-- サーバー同期ステータスバッジ -->
                         <div id="server-status-pill" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <span id="server-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -216,7 +217,7 @@
                             <div id="current-user-name" class="text-xs font-bold text-slate-800">-</div>
                             <div id="current-user-id" class="text-[10px] text-slate-500">-</div>
                         </div>
-                        <button onclick="logout()" title="ログアウト / アカウント切替" class="p-2.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors">
+                        <button onclick="logout()" title="ログアウト / アカウント切替" class="p-2 sm:p-2.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors">
                             <i class="fa-solid fa-right-from-bracket"></i>
                         </button>
                     </div>
@@ -224,23 +225,23 @@
             </div>
 
             <!-- ナビゲーションタブ -->
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100 overflow-x-auto">
-                <nav class="flex space-x-2 sm:space-x-6 py-2" aria-label="Tabs">
-                    <button onclick="switchView('scan')" id="nav-scan" data-view="scan" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-red-600 text-white shadow-sm">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 border-t border-slate-100 overflow-x-auto">
+                <nav class="flex space-x-1.5 sm:space-x-6 py-2" aria-label="Tabs">
+                    <button onclick="switchView('scan')" id="nav-scan" data-view="scan" class="nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all bg-red-600 text-white shadow-sm">
                         <i class="fa-solid fa-qrcode"></i>
                         <span>QR自動出庫スキャン</span>
                     </button>
-                    <button onclick="switchView('inventory')" id="nav-inventory" data-view="inventory" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
+                    <button onclick="switchView('inventory')" id="nav-inventory" data-view="inventory" class="nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all text-slate-600 hover:bg-slate-100">
                         <i class="fa-solid fa-boxes-stacked"></i>
                         <span>在庫一覧</span>
                         <span id="nav-alert-count" class="bg-amber-500 text-white text-xs px-1.5 py-0.2 rounded-full">0</span>
                     </button>
-                    <button onclick="switchView('history')" id="nav-history" data-view="history" class="admin-only nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
+                    <button onclick="switchView('history')" id="nav-history" data-view="history" class="admin-only nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all text-slate-600 hover:bg-slate-100">
                         <i class="fa-solid fa-clock-rotate-left"></i>
                         <span>出入庫・監査履歴</span>
                         <span id="nav-history-count" class="bg-slate-200 text-slate-700 text-xs px-1.5 py-0.2 rounded-full font-mono">0</span>
                     </button>
-                    <button onclick="switchView('users')" id="nav-users" data-view="users" class="admin-only nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
+                    <button onclick="switchView('users')" id="nav-users" data-view="users" class="admin-only nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all text-slate-600 hover:bg-slate-100">
                         <i class="fa-solid fa-users-gear"></i>
                         <span>隊員・システム管理</span>
                     </button>
@@ -250,7 +251,7 @@
 
         <!-- 在庫管理者（システム管理兼務）クイック管理アクションバー -->
         <div id="admin-quick-console" class="admin-only bg-red-50/90 border-b border-red-200/80">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-2 min-w-0">
                     <span id="admin-console-badge" class="px-2 py-0.5 rounded bg-red-600 text-white font-bold shrink-0">
                         <i class="fa-solid fa-sliders mr-1"></i>在庫管理コンソール
@@ -278,17 +279,17 @@
         </div>
 
         <!-- メインコンテンツエリア -->
-        <main id="main-content-container" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 transition-all">
+        <main id="main-content-container" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 transition-all">
             <!-- ==========================================
                  VIEW 1: QR自動出庫スキャン画面 (利用者・管理者共通)
             =========================================== -->
-            <div id="view-scan" class="view-section grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div id="view-scan" class="view-section grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                 <!-- 左カラム：カメラリーダー -->
-                <div class="lg:col-span-7 space-y-4">
+                <div class="lg:col-span-7 space-y-4 min-w-0">
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
                                     <i class="fa-solid fa-camera text-red-600"></i>
                                     QRコード自動出庫スキャナー
                                 </h2>
@@ -303,15 +304,15 @@
                             </label>
                         </div>
 
-                        <div class="p-4 sm:p-6 space-y-5">
+                        <div class="p-4 sm:p-6 space-y-4 sm:space-y-5">
                             <!-- 操作者確認 & 出庫数量 & 事案メモ設定 -->
                             <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <div class="flex items-center gap-2">
-                                    <i class="fa-solid fa-id-badge text-amber-600 text-sm"></i>
-                                    <span class="text-slate-700 font-medium">この出庫を記録する操作者：</span>
-                                    <strong id="scan-active-operator-label" class="text-slate-900 font-bold">-</strong>
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i class="fa-solid fa-id-badge text-amber-600 text-sm shrink-0"></i>
+                                    <span class="text-slate-700 font-medium shrink-0">操作者：</span>
+                                    <strong id="scan-active-operator-label" class="text-slate-900 font-bold truncate">-</strong>
                                 </div>
-                                <button type="button" onclick="openOperatorSwitchModal()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-800 font-bold border border-amber-300 transition-colors">
+                                <button type="button" onclick="openOperatorSwitchModal()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-800 font-bold border border-amber-300 transition-colors shrink-0">
                                     別の隊員に交代
                                 </button>
                             </div>
@@ -328,15 +329,15 @@
                                 </div>
                                 <div class="sm:col-span-7 flex items-center gap-2">
                                     <span class="text-xs font-bold text-slate-700 whitespace-nowrap">出動/備考：</span>
-                                    <input type="text" id="scan-memo-input" placeholder="例：救急出動 #415 / 訓練使用" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-red-500 outline-none">
+                                    <input type="text" id="scan-memo-input" placeholder="例：救急出動 #415 / 訓練使用" class="w-full min-w-0 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-red-500 outline-none">
                                 </div>
                             </div>
 
                             <!-- Webカメラ領域 -->
-                            <div class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-video max-h-[320px] flex flex-col items-center justify-center border-2 border-slate-800">
+                            <div class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-video max-h-[300px] flex flex-col items-center justify-center border-2 border-slate-800">
                                 <div id="qr-reader" class="w-full h-full"></div>
-                                <div id="scanner-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-slate-900/90 text-white">
-                                    <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-3 border border-slate-700">
+                                <div id="scanner-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 sm:p-6 bg-slate-900/90 text-white">
+                                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-800 flex items-center justify-center mb-3 border border-slate-700">
                                         <i class="fa-solid fa-qrcode text-2xl text-red-500"></i>
                                     </div>
                                     <p id="scanner-status-text" class="font-bold text-sm mb-1">カメラは現在待機中です</p>
@@ -349,12 +350,19 @@
                                 <div id="scanner-laser" class="scanner-laser hidden"></div>
                             </div>
 
-                            <div id="scan-live-result" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
-                                <div class="min-w-0">
-                                    <span class="font-bold">直近のQR読取：</span>
-                                    <span id="scan-live-result-text" class="font-mono font-bold"></span>
+                            <!-- 直近のQR読取＆ワンタップ取り消し（Undo）バー -->
+                            <div id="scan-live-result" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <span class="font-bold">直近の操作：</span>
+                                    <span id="scan-live-result-text" class="font-mono font-bold break-all"></span>
                                 </div>
-                                <span id="scan-live-result-badge" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold shrink-0">処理済</span>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" id="btn-undo-last-outbound" onclick="undoLastOutbound()" class="hidden px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-2xs transition-colors flex items-center gap-1">
+                                        <i class="fa-solid fa-rotate-left"></i>
+                                        <span>直近の出庫を取り消し</span>
+                                    </button>
+                                    <span id="scan-live-result-badge" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold">処理済</span>
+                                </div>
                             </div>
 
                             <div id="camera-controls" class="hidden flex justify-center">
@@ -366,8 +374,8 @@
 
                             <!-- 手動コード出庫フォーム -->
                             <form onsubmit="handleManualCodeSubmit(event)" class="flex gap-2 pt-2 border-t border-slate-100">
-                                <input type="text" id="manual-code-input" placeholder="管理コードを直接入力して出庫（例：EMS-001）" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono uppercase focus:ring-2 focus:ring-red-500 outline-none">
-                                <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap transition-colors">
+                                <input type="text" id="manual-code-input" placeholder="管理コードを直接入力して出庫（例：EMS-001）" class="flex-1 min-w-0 px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono uppercase focus:ring-2 focus:ring-red-500 outline-none">
+                                <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap transition-colors shrink-0">
                                     出庫実行
                                 </button>
                             </form>
@@ -376,14 +384,20 @@
                 </div>
 
                 <!-- 右カラム：直近の出庫履歴 -->
-                <div class="lg:col-span-5 space-y-4">
+                <div class="lg:col-span-5 space-y-4 min-w-0">
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
-                        <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center justify-between gap-2 mb-3">
                             <h3 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
                                 <i class="fa-solid fa-clock-rotate-left text-red-600"></i>
                                 直近の出庫履歴
                             </h3>
-                            <span class="text-[11px] text-slate-400">最新5件</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-recent-undo-outbound" onclick="undoLastOutbound()" class="hidden px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white border border-amber-300 text-[11px] font-bold transition-colors flex items-center gap-1">
+                                    <i class="fa-solid fa-rotate-left"></i>
+                                    <span>直近を取り消し</span>
+                                </button>
+                                <span class="text-[11px] text-slate-400">最新5件</span>
+                            </div>
                         </div>
                         <div id="recent-scan-list" class="space-y-2">
                             <!-- JSで動的に描画 -->
@@ -917,21 +931,21 @@
             <div class="scanner-laser"></div>
             <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-4">
                 <div class="w-56 h-56 sm:w-64 sm:h-64 border-2 border-red-400/80 rounded-2xl shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]"></div>
-                <p class="mt-3 text-xs sm:text-sm font-bold text-white bg-slate-900/80 px-3 py-1 rounded-full">
-                    枠内に資機材のQRコードを合わせてください
-                </p>
-            </div>
-        </div>
-
-        <!-- 下部直近読取フィードバックバー -->
-        <div class="p-3 sm:p-4 bg-slate-900/95 border-t border-slate-800 flex items-center justify-between gap-3 z-20">
-            <div class="min-w-0 text-xs">
+        <!-- 下部直近読取フィードバックバー（全画面カメラ内） -->
+        <div class="p-3 sm:p-4 bg-slate-900/95 border-t border-slate-800 flex items-center justify-between gap-2 sm:gap-3 z-20">
+            <div class="min-w-0 flex-1 text-xs">
                 <span class="text-slate-400 block text-[10px]">直近の出庫結果</span>
                 <strong id="fs-last-result" class="text-emerald-300 font-mono truncate block">読取待機中...</strong>
             </div>
-            <button type="button" onclick="openOperatorSwitchModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 shrink-0">
-                操作者交代
-            </button>
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" id="fs-btn-undo-outbound" onclick="undoLastOutbound()" class="hidden px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow-md transition-colors flex items-center gap-1">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>直近取消</span>
+                </button>
+                <button type="button" onclick="openOperatorSwitchModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700">
+                    操作者交代
+                </button>
+            </div>
         </div>
     </div>
 
@@ -948,7 +962,7 @@
                 'openQuickStockAdjustPicker', 'switchOperator', 'openOperatorSwitchModal',
                 'logout', 'switchView', 'filterByAlert', 'adjustScanQty',
                 'startCameraScanner', 'stopCameraScanner', 'syncFullscreenScannerHud',
-                'handleManualCodeSubmit', 'simulateQrScan', 'openBulkPrintModal',
+                'handleManualCodeSubmit', 'simulateQrScan', 'undoLastOutbound', 'openBulkPrintModal',
                 'openQrModal', 'openItemModal', 'renderInventory',
                 'resetHistoryFilters', 'clearHistoryLogs', 'exportHistoryCSV', 'renderHistory',
                 'openAddUserModal', 'closeModal', 'handleItemFormSubmit',
@@ -998,6 +1012,7 @@
         let firestoreUnsubscribers = [];
         let detectedDeviceMode = 'desktop';
         let historyClearedSession = false;
+        let lastOutboundUndoRecord = null;
 
         function formatDateOffset(daysOffset) {
             const d = new Date();
@@ -1646,9 +1661,9 @@
             ];
 
             if (mainEl) {
-                mainEl.classList.remove('max-w-7xl', 'max-w-md');
+                mainEl.classList.remove('max-w-7xl', 'max-w-xl');
                 if (isAdmin && mode === 'mobile') {
-                    mainEl.classList.add('max-w-md');
+                    mainEl.classList.add('max-w-xl');
                 } else {
                     mainEl.classList.add('max-w-7xl');
                 }
@@ -1723,27 +1738,27 @@
             if (isAdmin) {
                 if (badge) {
                     badge.textContent = '在庫管理者';
-                    badge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-700';
+                    badge.className = 'text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-md bg-red-100 text-red-700 shrink-0';
                 }
                 if (consoleBadge) {
                     consoleBadge.innerHTML = '<i class="fa-solid fa-sliders mr-1"></i>在庫管理コンソール';
                     consoleBadge.className = 'px-2 py-0.5 rounded bg-red-600 text-white font-bold shrink-0';
                 }
-                if (btnAdmin) btnAdmin.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 bg-red-600 text-white shadow-2xs';
-                if (btnUser) btnUser.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 text-slate-600 hover:text-slate-900';
+                if (btnAdmin) btnAdmin.className = 'px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all flex items-center gap-1 whitespace-nowrap bg-red-600 text-white shadow-2xs';
+                if (btnUser) btnUser.className = 'px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all flex items-center gap-1 whitespace-nowrap text-slate-600 hover:text-slate-900';
                 document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
                 applyAutoDeviceLayout();
             } else {
                 if (badge) {
                     badge.textContent = '利用者モード';
-                    badge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-700';
+                    badge.className = 'text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 shrink-0';
                 }
-                if (btnAdmin) btnAdmin.className = `px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 text-slate-600 ${canUseAdminBtn ? 'hover:text-slate-900' : 'opacity-40 cursor-not-allowed'}`;
-                if (btnUser) btnUser.className = 'px-2 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 bg-blue-600 text-white shadow-2xs';
+                if (btnAdmin) btnAdmin.className = `px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all flex items-center gap-1 whitespace-nowrap text-slate-600 ${canUseAdminBtn ? 'hover:text-slate-900' : 'opacity-40 cursor-not-allowed'}`;
+                if (btnUser) btnUser.className = 'px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all flex items-center gap-1 whitespace-nowrap bg-blue-600 text-white shadow-2xs';
                 document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
                 applyAutoDeviceLayout();
                 if (mainEl) {
-                    mainEl.classList.remove('max-w-md');
+                    mainEl.classList.remove('max-w-xl');
                     mainEl.classList.add('max-w-7xl');
                 }
             }
@@ -1758,45 +1773,68 @@
         function applyTabStyles(activeViewName) {
             const isAdmin = currentUser && isInventoryAdminRole(currentUser.role);
             const activeClass = isAdmin
-                ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-red-600 text-white shadow-sm ring-2 ring-red-200'
-                : 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-blue-600 text-white shadow-sm ring-2 ring-blue-200';
+                ? 'nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all bg-red-600 text-white shadow-sm ring-2 ring-red-200'
+                : 'nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all bg-blue-600 text-white shadow-sm ring-2 ring-blue-200';
             const inactiveClass = isAdmin
-                ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-red-50 hover:text-red-700'
-                : 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-blue-50 hover:text-blue-700';
+                ? 'nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all text-slate-600 hover:bg-red-50 hover:text-red-700'
+                : 'nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all text-slate-600 hover:bg-blue-50 hover:text-blue-700';
 
             document.querySelectorAll('.nav-tab').forEach(tab => {
-                const tabView = tab.dataset.view || tab.id.replace('nav-', '');
-                tab.className = (tabView === activeViewName) ? activeClass : inactiveClass;
+                const viewKey = tab.getAttribute('data-view');
+                tab.className = (viewKey === activeViewName) ? activeClass : inactiveClass;
             });
         }
 
-        // ==========================================
-        // 5. 画面タブ切り替え
-        // ==========================================
         function switchView(viewName) {
-            if ((viewName === 'users' || viewName === 'history') && (!currentUser || !isInventoryAdminRole(currentUser.role))) {
-                showToast('アクセス制限', 'この画面は在庫管理者専用です。', 'error');
-                return;
+            const isAdmin = currentUser && isInventoryAdminRole(currentUser.role);
+            if ((viewName === 'history' || viewName === 'users') && !isAdmin) {
+                showToast('アクセス制限', 'この画面は在庫管理者専用です。', 'warning');
+                viewName = 'scan';
             }
-
             currentViewName = viewName;
             document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
-            const targetView = document.getElementById(`view-${viewName}`);
-            if (targetView) targetView.classList.remove('hidden');
-
-            applyTabStyles(viewName);
-
-            if (viewName !== 'scan' && isScanning) {
-                stopCameraScanner();
+            const targetSection = document.getElementById(`view-${viewName}`);
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
             }
+            applyTabStyles(viewName);
             refreshAllViews();
+        }
 
-            if (viewName === 'scan' && !isScanning) {
-                setTimeout(() => {
-                    if (currentViewName === 'scan' && !isScanning) {
-                        startCameraScanner();
-                    }
-                }, 80);
+        function updateUndoButtonsVisibility() {
+            const canUndo = Boolean(lastOutboundUndoRecord);
+            const scanUndoBtn = document.getElementById('btn-undo-last-outbound');
+            const recentUndoBtn = document.getElementById('btn-recent-undo-outbound');
+            const fsUndoBtn = document.getElementById('fs-btn-undo-outbound');
+
+            if (scanUndoBtn) scanUndoBtn.classList.toggle('hidden', !canUndo);
+            if (recentUndoBtn) recentUndoBtn.classList.toggle('hidden', !canUndo);
+            if (fsUndoBtn) fsUndoBtn.classList.toggle('hidden', !canUndo);
+        }
+
+        function updateScanLiveBanner(rawText, summaryText, isSuccess, badgeText = null) {
+            const box = document.getElementById('scan-live-result');
+            const txt = document.getElementById('scan-live-result-text');
+            const badge = document.getElementById('scan-live-result-badge');
+            const fsLast = document.getElementById('fs-last-result');
+            if (fsLast) {
+                fsLast.textContent = `${summaryText}`;
+                fsLast.className = isSuccess
+                    ? 'text-emerald-300 font-mono truncate block'
+                    : 'text-red-300 font-mono truncate block';
+            }
+            updateUndoButtonsVisibility();
+            if (!box || !txt || !badge) return;
+            box.classList.remove('hidden');
+            txt.textContent = `${rawText} → ${summaryText}`;
+            if (isSuccess) {
+                box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2';
+                badge.className = 'px-2 py-0.5 rounded bg-emerald-600 text-white font-bold shrink-0';
+                badge.textContent = badgeText || '出庫完了';
+            } else {
+                box.className = 'p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex flex-wrap items-center justify-between gap-2';
+                badge.className = 'px-2 py-0.5 rounded bg-red-600 text-white font-bold shrink-0';
+                badge.textContent = badgeText || '要確認';
             }
         }
 
@@ -1909,31 +1947,6 @@
             return trimmed;
         }
 
-        function updateScanLiveBanner(rawText, summaryText, isSuccess) {
-            const box = document.getElementById('scan-live-result');
-            const txt = document.getElementById('scan-live-result-text');
-            const badge = document.getElementById('scan-live-result-badge');
-            const fsLast = document.getElementById('fs-last-result');
-            if (fsLast) {
-                fsLast.textContent = `${summaryText}`;
-                fsLast.className = isSuccess
-                    ? 'text-emerald-300 font-mono truncate block'
-                    : 'text-red-300 font-mono truncate block';
-            }
-            if (!box || !txt || !badge) return;
-            box.classList.remove('hidden');
-            txt.textContent = `${rawText} → ${summaryText}`;
-            if (isSuccess) {
-                box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2';
-                badge.className = 'px-2 py-0.5 rounded bg-emerald-600 text-white font-bold shrink-0';
-                badge.textContent = '出庫完了';
-            } else {
-                box.className = 'p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-center justify-between gap-2';
-                badge.className = 'px-2 py-0.5 rounded bg-red-600 text-white font-bold shrink-0';
-                badge.textContent = '要確認';
-            }
-        }
-
         function handleQrDecoded(rawCode) {
             const extracted = extractCodeFromQrPayload(rawCode);
             const now = Date.now();
@@ -1999,7 +2012,7 @@
             const isQrMethod = methodLabel.includes('QR');
             const actionType = isQrMethod ? 'QR出庫' : '手動出庫';
 
-            createAuditLog({
+            const logEntry = createAuditLog({
                 actionType,
                 item,
                 delta: -actualDeduct,
@@ -2009,8 +2022,17 @@
                 note: customMemo || `${methodLabel}による出庫`
             });
 
+            lastOutboundUndoRecord = {
+                logId: logEntry.id,
+                itemId: item.id,
+                itemCode: item.code,
+                itemName: item.name,
+                unit: item.unit,
+                deductedQty: actualDeduct
+            };
+
             playFeedbackSound('success');
-            updateScanLiveBanner(displayRaw, `${item.name} -${actualDeduct}${item.unit} (${beforeStock}→${afterStock})`, true);
+            updateScanLiveBanner(displayRaw, `${item.name} -${actualDeduct}${item.unit} (${beforeStock}→${afterStock})`, true, '出庫完了');
 
             if (item.stock <= item.minStock) {
                 showToast(
@@ -2026,6 +2048,52 @@
                 );
             }
 
+            refreshAllViews();
+        }
+
+        function undoLastOutbound() {
+            if (!lastOutboundUndoRecord) {
+                showToast('取り消し対象なし', '取り消せる直近の出庫操作はありません。', 'info');
+                return;
+            }
+
+            const record = lastOutboundUndoRecord;
+            const item = inventory.find(i => String(i.id) === String(record.itemId));
+            if (!item) {
+                lastOutboundUndoRecord = null;
+                updateUndoButtonsVisibility();
+                showToast('取り消しエラー', '対象の資機材がマスタから見つかりませんでした。', 'error');
+                return;
+            }
+
+            const beforeStock = item.stock;
+            item.stock += record.deductedQty;
+            const afterStock = item.stock;
+
+            createAuditLog({
+                actionType: '出庫取消',
+                item,
+                delta: +record.deductedQty,
+                beforeStock,
+                afterStock,
+                method: '出庫取消(Undo)',
+                note: `直近出庫の取り消し（元ログ: ${record.logId} / +${record.deductedQty}${item.unit} 戻し）`
+            });
+
+            lastOutboundUndoRecord = null;
+            lastScannedCode = '';
+            playFeedbackSound('success');
+            updateScanLiveBanner(
+                record.itemCode,
+                `【出庫取消】${item.name} +${record.deductedQty}${item.unit} (${beforeStock}→${afterStock})`,
+                true,
+                '取消済'
+            );
+            showToast(
+                '直近の出庫を取り消しました',
+                `${item.name} の在庫を ${beforeStock} → ${afterStock}${item.unit} に戻しました。`,
+                'info'
+            );
             refreshAllViews();
         }
 
@@ -2619,6 +2687,14 @@
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-mono text-[11px] font-bold text-slate-500">${u.id}</span>
+                                        <strong class="text-sm text-slate-900">${u.name}</strong>
+                                        ${isSelf ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">現在操作中</span>' : ''}
+                                    </div>
+                                    <p class="text-xs text-slate-500 break-all mt-0.5">${u.email}</p>
+                                </div>
+                                ${roleBadge}
+                            </div>
                             <div class="flex items-center justify-end gap-2 pt-1 flex-wrap">
                                 <button type="button" onclick="openPasswordManageModal('${u.id}')" title="パスワード確認・初期化"
                                     class="px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors">
@@ -2808,6 +2884,9 @@
                         break;
                     case '廃棄処理':
                         typeBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-700 border border-purple-200"><i class="fa-solid fa-trash-can"></i> 廃棄処理</span>';
+                        break;
+                    case '出庫取消':
+                        typeBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300"><i class="fa-solid fa-rotate-left"></i> 出庫取消</span>';
                         break;
                     default:
                         typeBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-100 text-blue-700 border border-blue-200">${h.actionType}</span>`;
@@ -3159,6 +3238,7 @@
 
         function refreshAllViews() {
             updateKpiAndBadges();
+            updateUndoButtonsVisibility();
             renderSharedOperatorBar();
             renderRecentScans();
             renderInventory();
@@ -3185,6 +3265,7 @@
             syncFullscreenScannerHud,
             handleManualCodeSubmit,
             simulateQrScan,
+            undoLastOutbound,
             openBulkPrintModal,
             openQrModal,
             openItemModal,
