@@ -1032,7 +1032,8 @@
             HISTORY: 'ems_stock_history_prod_v1',
             USERS: 'ems_stock_users_prod_v1',
             FIREBASE_CFG: 'ems_stock_firebase_config_v1',
-            SESSION_USER: 'ems_stock_session_user_prod_v1'
+            SESSION_USER: 'ems_stock_session_user_prod_v1',
+            DEVICE_LOGIN_LOCK: 'ems_stock_device_login_lock_v1'
         };
 
         // 起動時から常時サーバー接続するための既定サーバー設定
@@ -1046,6 +1047,7 @@
         };
 
         let currentUser = null;
+        let activeOperatorUser = null;
         let currentViewName = 'scan';
         let authMode = 'login';
         let html5QrCode = null;
@@ -1063,18 +1065,8 @@
         let secretIconTapCount = 0;
         let secretIconTapTimer = null;
 
-        function formatDateOffset(daysOffset) {
-            const d = new Date();
-            d.setDate(d.getDate() + daysOffset);
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
-        }
-
-        // ロールは 'admin'（在庫管理者・1アカウント限定・システム管理兼務）と 'user'（利用者）の2種類のみ
         function normalizeRole(role) {
-            return role === 'admin' ? 'admin' : 'user';
+            return String(role || '').toLowerCase() === 'admin' ? 'admin' : 'user';
         }
 
         function isInventoryAdminRole(role) {
@@ -1085,42 +1077,187 @@
             return isInventoryAdminRole(role) ? '在庫管理者' : '利用者';
         }
 
-        function getExistingAdminUser(excludeUserId = null) {
-            return users.find(u => isInventoryAdminRole(u.role) && String(u.id) !== String(excludeUserId || '')) || null;
-        }
-
-        function enforceSingleAdminRule(list) {
-            let adminAssigned = false;
-            return (list || []).map(u => {
-                const normalized = { ...u };
-                if (isInventoryAdminRole(normalized.role) && !adminAssigned) {
-                    normalized.role = 'admin';
-                    adminAssigned = true;
-                } else {
-                    normalized.role = 'user';
+        function enforceSingleAdminRule(userList) {
+            if (!Array.isArray(userList)) return [];
+            let foundAdmin = false;
+            return userList.map((u) => {
+                const normalized = normalizeRole(u && u.role);
+                if (normalized === 'admin') {
+                    if (!foundAdmin) {
+                        foundAdmin = true;
+                        return { ...u, role: 'admin' };
+                    }
+                    return { ...u, role: 'user' };
                 }
-                return normalized;
+                return { ...u, role: 'user' };
             });
         }
 
-        // 過去に入力した履歴は残さない（起動時に履歴ストレージを空で初期化）
+        function getExistingAdminUser(excludeUserId = null) {
+            const enforced = enforceSingleAdminRule(users);
+            return enforced.find((u) =>
+                isInventoryAdminRole(u.role) &&
+                (!excludeUserId || String(u.id) !== String(excludeUserId))
+            ) || null;
+        }
+
+        function formatDateOffset(dayOffset = 0) {
+            const d = new Date(Date.now() + dayOffset * 24 * 60 * 60 * 1000);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        }
+
+        function getDefaultInventoryData() {
+            return [
+                {
+                    id: 'ITEM-001',
+                    code: 'EMS-001',
+                    category: '気道管理・呼吸',
+                    name: '経鼻エアウェイ 7.0mm',
+                    stock: 8,
+                    minStock: 3,
+                    unit: '本',
+                    location: '救急車1号 気道バッグ',
+                    expiry: formatDateOffset(240)
+                },
+                {
+                    id: 'ITEM-002',
+                    code: 'EMS-002',
+                    category: '循環・止血',
+                    name: '止血帯（ターニケット）',
+                    stock: 4,
+                    minStock: 2,
+                    unit: '本',
+                    location: '救急車1号 外傷バッグ',
+                    expiry: formatDateOffset(400)
+                },
+                {
+                    id: 'ITEM-003',
+                    code: 'EMS-003',
+                    category: '外傷・固定',
+                    name: '三角巾（大判）',
+                    stock: 6,
+                    minStock: 3,
+                    unit: '枚',
+                    location: '救急車1号 外傷バッグ',
+                    expiry: formatDateOffset(365)
+                },
+                {
+                    id: 'ITEM-004',
+                    code: 'EMS-004',
+                    category: '感染防護・その他',
+                    name: 'ニトリル手袋（L・100枚入）',
+                    stock: 5,
+                    minStock: 2,
+                    unit: '箱',
+                    location: '救急車1号 資機材庫',
+                    expiry: formatDateOffset(180)
+                }
+            ];
+        }
+
         function loadStateFromStorage() {
+            let loadedUsers = [];
+            let loadedInventory = getDefaultInventoryData();
+            let loadedHistory = [];
+
             try {
-                localStorage.removeItem(STORAGE_KEYS.HISTORY);
-                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
-                const savedInv = localStorage.getItem(STORAGE_KEYS.INVENTORY);
-                const savedUsers = localStorage.getItem(STORAGE_KEYS.USERS);
-                return {
-                    inventory: savedInv ? JSON.parse(savedInv) : [],
-                    historyLogs: [],
-                    users: savedUsers ? enforceSingleAdminRule(JSON.parse(savedUsers)) : []
-                };
+                const rawUsers = localStorage.getItem(STORAGE_KEYS.USERS);
+                if (rawUsers !== null) {
+                    const parsedUsers = JSON.parse(rawUsers);
+                    if (Array.isArray(parsedUsers)) {
+                        loadedUsers = enforceSingleAdminRule(parsedUsers);
+                    }
+                }
             } catch (e) {
-                return {
-                    inventory: [],
-                    historyLogs: [],
-                    users: []
+                loadedUsers = [];
+            }
+
+            try {
+                const rawInv = localStorage.getItem(STORAGE_KEYS.INVENTORY);
+                if (rawInv !== null) {
+                    const parsedInv = JSON.parse(rawInv);
+                    if (Array.isArray(parsedInv)) {
+                        loadedInventory = parsedInv;
+                    }
+                }
+            } catch (e) {
+                loadedInventory = getDefaultInventoryData();
+            }
+
+            try {
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
+            } catch (e) {}
+
+            return {
+                users: loadedUsers,
+                inventory: loadedInventory,
+                historyLogs: loadedHistory
+            };
+        }
+
+        function getActiveOperator() {
+            return activeOperatorUser || currentUser;
+        }
+
+        function getDeviceLockedAccount() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.DEVICE_LOGIN_LOCK);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.id) return null;
+                const matched = users.find(u =>
+                    String(u.id).toLowerCase() === String(parsed.id).toLowerCase() ||
+                    String(u.email || '').toLowerCase() === String(parsed.email || '').toLowerCase()
+                );
+                return matched || parsed;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function setDeviceLockedAccount(user) {
+            try {
+                if (!user) {
+                    localStorage.removeItem(STORAGE_KEYS.DEVICE_LOGIN_LOCK);
+                    localStorage.removeItem(STORAGE_KEYS.SESSION_USER);
+                    return;
+                }
+                const lockPayload = {
+                    id: user.id,
+                    name: user.name,
+                    email: user.email,
+                    role: normalizeRole(user.role)
                 };
+                localStorage.setItem(STORAGE_KEYS.DEVICE_LOGIN_LOCK, JSON.stringify(lockPayload));
+                localStorage.setItem(STORAGE_KEYS.SESSION_USER, JSON.stringify(lockPayload));
+            } catch (e) {}
+        }
+
+        function updateLoginScreenDeviceLockNotice() {
+            const form = document.getElementById('auth-form');
+            if (!form) return;
+            let noticeEl = document.getElementById('device-single-account-notice');
+            if (!noticeEl) {
+                noticeEl = document.createElement('div');
+                noticeEl.id = 'device-single-account-notice';
+                noticeEl.className = 'hidden rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 space-y-1';
+                form.prepend(noticeEl);
+            }
+            const locked = getDeviceLockedAccount();
+            if (locked && authMode === 'login') {
+                noticeEl.classList.remove('hidden');
+                noticeEl.innerHTML = `
+                    <p class="font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-mobile-screen-button text-amber-600"></i>
+                        <span>この端末は1アカウントログインに固定されています</span>
+                    </p>
+                    <p class="text-amber-900">ログイン対象：<strong>${locked.name}</strong>（ID: <span class="font-mono">${locked.id}</span> / ${locked.email}）</p>
+                    <p class="text-[11px] text-amber-800">別隊員への交代はログイン後、上部の「隊員切替 / 一覧から選択」から行ってください。</p>
+                `;
+            } else {
+                noticeEl.classList.add('hidden');
+                noticeEl.innerHTML = '';
             }
         }
 
@@ -1472,6 +1609,7 @@
                 regFields.classList.remove('hidden');
                 submitBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i><span>新規登録してログイン</span>';
             }
+            updateLoginScreenDeviceLockNotice();
         }
 
         function handleAuthSubmit(e) {
@@ -1484,6 +1622,13 @@
             }
 
             if (authMode === 'register') {
+                const locked = getDeviceLockedAccount();
+                if (locked) {
+                    showToast('1端末1アカウント制限', `この端末は既に「${locked.name}（${locked.id}）」のログイン端末として登録されています。別隊員への交代はログイン後の「隊員切替」をご利用ください。`, 'warning');
+                    switchAuthTab('login');
+                    return;
+                }
+
                 const duplicate = users.find(u =>
                     u.email.toLowerCase() === email.toLowerCase() ||
                     u.id.toLowerCase() === email.toLowerCase()
@@ -1510,6 +1655,7 @@
                     role: requestedRole
                 };
                 users.push(newUser);
+                setDeviceLockedAccount(newUser);
                 saveStateToStorage();
                 loginUser(newUser);
                 showToast('アカウント登録完了', `${name}（${getRoleDisplayName(requestedRole)}）としてログインしました。`, 'success');
@@ -1529,6 +1675,12 @@
                     return;
                 }
 
+                const locked = getDeviceLockedAccount();
+                if (locked && String(existing.id).toLowerCase() !== String(locked.id).toLowerCase()) {
+                    showToast('1端末1アカウント制限', `この端末は「${locked.name}（${locked.id}）」専用ログイン端末です。別隊員への交代はログイン後の「隊員切替」から行ってください。`, 'warning');
+                    return;
+                }
+
                 if (existing.password && existing.password !== password) {
                     showToast('パスワード不一致', 'パスワードが正しくありません。', 'error');
                     return;
@@ -1540,6 +1692,7 @@
                 }
 
                 existing.role = normalizeRole(existing.role);
+                setDeviceLockedAccount(existing);
                 loginUser(existing);
             }
         }
@@ -1547,6 +1700,8 @@
         function loginUser(user) {
             const role = normalizeRole(user.role);
             currentUser = { ...user, role, baseRole: role };
+            activeOperatorUser = { ...user, role, baseRole: role };
+            setDeviceLockedAccount(currentUser);
             detectLoginDeviceMode();
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('hidden');
@@ -1561,12 +1716,10 @@
             const target = users.find(u => u.id === userId);
             if (!target) return;
             const role = normalizeRole(target.role);
-            currentUser = { ...target, role, baseRole: role };
-            updateRoleUI();
+            activeOperatorUser = { ...target, role, baseRole: role };
             renderSharedOperatorBar();
-            refreshAllViews();
             closeModal('operator-modal');
-            showToast('操作者を交代しました', `現在の操作者：${target.name}（${getRoleDisplayName(role)} / ${target.id}）`, 'info');
+            showToast('操作する隊員を切り替えました', `現在の操作者：${target.name}（${getRoleDisplayName(role)} / ${target.id}）※ログインアカウントは維持されます`, 'info');
         }
 
         function openOperatorSwitchModal() {
@@ -1577,8 +1730,9 @@
                 document.getElementById('operator-modal').classList.remove('hidden');
                 return;
             }
+            const currentOp = getActiveOperator();
             listEl.innerHTML = users.map(u => {
-                const isCurrent = currentUser && currentUser.id === u.id;
+                const isCurrent = currentOp && currentOp.id === u.id;
                 const role = normalizeRole(u.role);
                 const roleLabel = getRoleDisplayName(role);
                 const badgeClass = role === 'admin'
@@ -1599,8 +1753,8 @@
                             <span class="text-[11px] font-mono text-slate-500">${u.id} ・ ${u.email}</span>
                         </div>
                         ${isCurrent
-                            ? '<span class="text-xs font-bold text-emerald-700 flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> 使用中</span>'
-                            : '<span class="text-xs font-bold text-slate-500">選択</span>'
+                            ? '<span class="text-xs font-bold text-emerald-700 flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> 操作中</span>'
+                            : '<span class="text-xs font-bold text-slate-500">切替</span>'
                         }
                     </button>
                 `;
@@ -1614,25 +1768,26 @@
             const scanLabelEl = document.getElementById('scan-active-operator-label');
             const fsOpLabelEl = document.getElementById('fs-operator-label');
             const chipsEl = document.getElementById('quick-operator-chips');
+            const activeOp = getActiveOperator();
 
-            if (currentUser) {
-                if (nameEl) nameEl.textContent = currentUser.name;
-                if (idEl) idEl.textContent = `(${currentUser.id})`;
-                const roleText = getRoleDisplayName(currentUser.role);
+            if (activeOp) {
+                if (nameEl) nameEl.textContent = activeOp.name;
+                if (idEl) idEl.textContent = `(${activeOp.id})`;
+                const roleText = getRoleDisplayName(activeOp.role);
                 if (scanLabelEl) {
-                    scanLabelEl.textContent = `${currentUser.name}（${roleText} / ${currentUser.id}）`;
+                    scanLabelEl.textContent = `${activeOp.name}（${roleText} / ${activeOp.id}）`;
                 }
                 if (fsOpLabelEl) {
-                    fsOpLabelEl.textContent = `${currentUser.name} (${currentUser.id})`;
+                    fsOpLabelEl.textContent = `${activeOp.name} (${activeOp.id})`;
                 }
             }
 
             if (chipsEl) {
                 chipsEl.innerHTML = users.map(u => {
-                    const active = currentUser && currentUser.id === u.id;
+                    const active = activeOp && activeOp.id === u.id;
                     const shortName = u.name.split(' ')[0];
                     return `
-                        <button type="button" onclick="switchOperator('${u.id}')" title="${u.name} (${u.id}) に交代"
+                        <button type="button" onclick="switchOperator('${u.id}')" title="${u.name} (${u.id}) に操作者を切替"
                             aria-pressed="${active}"
                             class="px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all border inline-flex items-center gap-1.5 ${
                                 active
@@ -1641,7 +1796,7 @@
                             }">
                             ${active ? '<i class="fa-solid fa-user-check text-[11px]"></i>' : '<i class="fa-regular fa-user text-[11px] opacity-70"></i>'}
                             <span>${shortName}</span>
-                            ${active ? '<span class="text-[10px] bg-slate-950/15 px-1.5 py-0.2 rounded font-extrabold">選択中</span>' : ''}
+                            ${active ? '<span class="text-[10px] bg-slate-950/15 px-1.5 py-0.2 rounded font-extrabold">操作中</span>' : ''}
                         </button>
                     `;
                 }).join('');
@@ -1651,7 +1806,9 @@
         function logout() {
             stopCameraScanner();
             currentUser = null;
+            activeOperatorUser = null;
             refreshRegisterRoleOptions();
+            updateLoginScreenDeviceLockNotice();
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
         }
@@ -2054,21 +2211,18 @@
             const beforeStock = item.stock;
             item.stock -= actualDeduct;
             const afterStock = item.stock;
-
+            const actor = getActiveOperator();
             const memoInput = document.getElementById('scan-memo-input');
-            const customMemo = memoInput ? memoInput.value.trim() : '';
-
-            const isQrMethod = methodLabel.includes('QR');
-            const actionType = isQrMethod ? 'QR出庫' : '手動出庫';
+            const memoText = (memoInput && memoInput.value.trim()) ? memoInput.value.trim() : `${methodLabel} (${displayRaw})`;
 
             const logEntry = createAuditLog({
-                actionType,
+                actionType: methodLabel.includes('QR') ? 'QR出庫' : '手動出庫',
                 item,
                 delta: -actualDeduct,
                 beforeStock,
                 afterStock,
                 method: methodLabel,
-                note: customMemo || `${methodLabel}による出庫`
+                note: memoText
             });
 
             lastOutboundUndoRecord = {
@@ -2076,8 +2230,8 @@
                 itemId: item.id,
                 itemCode: item.code,
                 itemName: item.name,
-                unit: item.unit,
-                deductedQty: actualDeduct
+                deductedQty: actualDeduct,
+                timestamp: logEntry.timestamp
             };
 
             playFeedbackSound('success');
@@ -2098,6 +2252,38 @@
             }
 
             refreshAllViews();
+        }
+
+        function createAuditLog({ actionType, item, delta, beforeStock, afterStock, method, note }) {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const timestamp = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+            const datePrefix = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+            const seq = String(historyLogs.length + 1).padStart(3, '0');
+            const actor = getActiveOperator();
+
+            const logEntry = {
+                id: `LOG-${datePrefix}-${seq}-${Date.now().toString().slice(-3)}`,
+                timestamp,
+                actionType,
+                itemId: item.id,
+                itemCode: item.code,
+                itemName: item.name,
+                category: item.category,
+                delta,
+                beforeStock,
+                afterStock,
+                userName: actor ? actor.name : '不明なユーザー',
+                userRole: actor ? normalizeRole(actor.role) : 'user',
+                userId: actor ? actor.id : 'UNKNOWN',
+                method,
+                note: note || '-'
+            };
+
+            historyClearedSession = true;
+            historyLogs.unshift(logEntry);
+            saveStateToStorage();
+            return logEntry;
         }
 
         function undoLastOutbound() {
@@ -2652,6 +2838,8 @@
             const prevUsers = [...users];
             users = [];
             currentUser = null;
+            activeOperatorUser = null;
+            setDeviceLockedAccount(null);
 
             try {
                 localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify([]));
@@ -2687,8 +2875,11 @@
             const target = users.find(x => x.id === userId);
             if (!target) return;
             if (currentUser && currentUser.id === target.id) {
-                showToast('削除不可', '現在ログイン・操作中のアカウントは削除できません。別の隊員に切り替えてから削除してください。', 'warning');
+                showToast('削除不可', '現在ログイン中の端末アカウントは削除できません。', 'warning');
                 return;
+            }
+            if (activeOperatorUser && activeOperatorUser.id === target.id && currentUser) {
+                activeOperatorUser = { ...currentUser };
             }
             if (users.length <= 1) {
                 showToast('削除不可', '最後の1件のアカウントは削除できません。', 'warning');
@@ -3458,6 +3649,7 @@
                 localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
                 users = enforceSingleAdminRule(users);
                 refreshRegisterRoleOptions();
+                updateLoginScreenDeviceLockNotice();
                 detectLoginDeviceMode();
                 initFirebaseFromSavedConfig();
             } catch (err) {
