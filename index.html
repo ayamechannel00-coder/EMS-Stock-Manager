@@ -615,6 +615,56 @@
     </div>
 
     <!-- ==========================================
+         モーダル 6: 隊員パスワード確認・初期化モーダル (在庫管理者専用)
+    =========================================== -->
+    <div id="password-manage-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2 text-sm">
+                    <i class="fa-solid fa-key text-amber-600"></i>
+                    隊員パスワードの確認・初期化
+                </h3>
+                <button type="button" onclick="closeModal('password-manage-modal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <input type="hidden" id="pw-manage-user-id">
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold text-slate-500" id="pw-manage-id">-</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-700" id="pw-manage-role">-</span>
+                    </div>
+                    <p class="font-bold text-slate-900 text-sm" id="pw-manage-name">-</p>
+                    <p class="text-xs text-slate-600 break-all" id="pw-manage-email">-</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">現在の登録パスワード</label>
+                    <div class="flex items-center gap-2">
+                        <input type="password" id="pw-manage-current-value" readonly class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 text-sm font-mono text-slate-800">
+                        <button type="button" id="pw-manage-toggle-btn" onclick="toggleManagePasswordVisibility()" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold whitespace-nowrap">
+                            <i class="fa-solid fa-eye mr-1"></i>表示
+                        </button>
+                    </div>
+                    <p id="pw-manage-status-note" class="text-[11px] text-slate-500 mt-1"></p>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 space-y-2">
+                    <p class="text-xs text-slate-600">パスワードを忘れた場合は「初期化」を押すと未設定状態に戻り、本人が次回ログイン時に入力した新しいパスワードがそのまま再登録されます。</p>
+                    <div class="flex justify-end gap-2 pt-1">
+                        <button type="button" onclick="closeModal('password-manage-modal')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">閉じる</button>
+                        <button type="button" onclick="resetTargetUserPassword()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>パスワードを初期化</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
          モーダル 1: QRコード表示・ラベル印刷
     =========================================== -->
     <div id="qr-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
@@ -905,6 +955,7 @@
                 'handleStockAdjustSubmit', 'updateAdjustFormUI', 'applyReasonPreset',
                 'handleAddUserSubmit', 'traceItemHistory', 'openStockModal',
                 'deleteItem', 'changeUserRole', 'deleteUser', 'resetAdminAccount', 'resetAllAccounts',
+                'openPasswordManageModal', 'toggleManagePasswordVisibility', 'resetTargetUserPassword',
                 'connectFirebaseServer', 'disconnectFirebaseServer', 'syncAllToFirestore'
             ];
             names.forEach((fnName) => {
@@ -2438,6 +2489,79 @@
             showToast('アカウント削除完了', `${target.name}（${target.id}）を削除しました。`, 'info');
         }
 
+        function openPasswordManageModal(userId) {
+            if (!requireAdminPermission('隊員パスワードの確認・初期化')) return;
+            const target = users.find(x => String(x.id) === String(userId));
+            if (!target) return;
+
+            document.getElementById('pw-manage-user-id').value = target.id;
+            document.getElementById('pw-manage-id').textContent = target.id;
+            document.getElementById('pw-manage-role').textContent = getRoleDisplayName(target.role);
+            document.getElementById('pw-manage-name').textContent = target.name;
+            document.getElementById('pw-manage-email').textContent = target.email;
+
+            const pwInput = document.getElementById('pw-manage-current-value');
+            const toggleBtn = document.getElementById('pw-manage-toggle-btn');
+            const noteEl = document.getElementById('pw-manage-status-note');
+
+            if (target.password) {
+                pwInput.type = 'password';
+                pwInput.value = target.password;
+                toggleBtn.disabled = false;
+                toggleBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+                toggleBtn.innerHTML = '<i class="fa-solid fa-eye mr-1"></i>表示';
+                noteEl.textContent = '「表示」を押すと現在のパスワードを確認できます。';
+            } else {
+                pwInput.type = 'text';
+                pwInput.value = '（未設定・初回ログイン待ち）';
+                toggleBtn.disabled = true;
+                toggleBtn.classList.add('opacity-40', 'cursor-not-allowed');
+                toggleBtn.innerHTML = '<i class="fa-solid fa-eye mr-1"></i>表示';
+                noteEl.textContent = '現在パスワードは未設定です。次回ログイン時に入力したパスワードが設定されます。';
+            }
+
+            document.getElementById('password-manage-modal').classList.remove('hidden');
+        }
+
+        function toggleManagePasswordVisibility() {
+            const pwInput = document.getElementById('pw-manage-current-value');
+            const toggleBtn = document.getElementById('pw-manage-toggle-btn');
+            if (!pwInput || !toggleBtn || toggleBtn.disabled) return;
+
+            if (pwInput.type === 'password') {
+                pwInput.type = 'text';
+                toggleBtn.innerHTML = '<i class="fa-solid fa-eye-slash mr-1"></i>隠す';
+            } else {
+                pwInput.type = 'password';
+                toggleBtn.innerHTML = '<i class="fa-solid fa-eye mr-1"></i>表示';
+            }
+        }
+
+        async function resetTargetUserPassword() {
+            if (!requireAdminPermission('隊員パスワードの初期化')) return;
+            const userId = document.getElementById('pw-manage-user-id').value;
+            const target = users.find(x => String(x.id) === String(userId));
+            if (!target) return;
+
+            const ok = window.confirm(
+                `${target.name}（${target.id}）のパスワードを初期化しますか？\n初期化後、本人が次回ログイン画面で入力した新しいパスワードが自動的に設定されます。`
+            );
+            if (!ok) return;
+
+            target.password = '';
+            if (currentUser && String(currentUser.id) === String(target.id)) {
+                currentUser.password = '';
+            }
+            saveStateToStorage();
+            if (isCloudMode && firestoreDb) {
+                await syncAllToFirestore(false);
+            }
+
+            openPasswordManageModal(target.id);
+            renderUsers();
+            showToast('パスワード初期化完了', `${target.name} のパスワードを初期化しました。次回ログイン時に新しいパスワードを設定できます。`, 'success');
+        }
+
         async function clearHistoryLogs() {
             if (!requireAdminPermission('出入庫・監査履歴の削除')) return;
             if (historyLogs.length === 0) {
@@ -2495,15 +2619,11 @@
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        <span class="font-mono text-[11px] font-bold text-slate-500 whitespace-nowrap">${u.id}</span>
-                                        <span class="font-bold text-sm text-slate-900">${u.name}</span>
-                                        ${isSelf ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 whitespace-nowrap">現在操作中</span>' : ''}
-                                    </div>
-                                    <p class="text-xs text-slate-600 break-all mt-0.5">${u.email}</p>
-                                </div>
-                                ${roleBadge}
-                            </div>
-                            <div class="flex items-center justify-end gap-2 pt-1">
+                            <div class="flex items-center justify-end gap-2 pt-1 flex-wrap">
+                                <button type="button" onclick="openPasswordManageModal('${u.id}')" title="パスワード確認・初期化"
+                                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors">
+                                    <i class="fa-solid fa-key mr-1"></i>PW管理
+                                </button>
                                 <select onchange="changeUserRole('${u.id}', this.value)" aria-label="${u.name}の権限変更"
                                     class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 outline-none whitespace-nowrap">
                                     <option value="user" ${role === 'user' ? 'selected' : ''}>利用者</option>
@@ -2541,6 +2661,10 @@
                         <td class="py-3 px-4">${roleBadge}</td>
                         <td class="py-3 px-4 text-right whitespace-nowrap">
                             <div class="inline-flex items-center gap-1.5">
+                                <button type="button" onclick="openPasswordManageModal('${u.id}')" title="パスワード確認・初期化"
+                                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors">
+                                    <i class="fa-solid fa-key mr-1"></i>PW確認/初期化
+                                </button>
                                 <select onchange="changeUserRole('${u.id}', this.value)" aria-label="${u.name}の権限変更"
                                     class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 outline-none">
                                     <option value="user" ${role === 'user' ? 'selected' : ''}>利用者</option>
@@ -3083,6 +3207,9 @@
             resetAdminAccount,
             resetAllAccounts,
             deleteUser,
+            openPasswordManageModal,
+            toggleManagePasswordVisibility,
+            resetTargetUserPassword,
             connectFirebaseServer,
             disconnectFirebaseServer,
             syncAllToFirestore
