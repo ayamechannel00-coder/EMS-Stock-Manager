@@ -98,8 +98,480 @@
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
     <!-- ==========================================
-         モーダル 7: 上部アイコン3回タップ 管理者ID・PWリセット＆登録情報編集モーダル
+         ログイン / 新規隊員登録画面
     =========================================== -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-red-950">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-gradient-to-r from-red-700 to-red-600 p-6 text-center text-white">
+                <button type="button" id="login-secret-admin-icon-btn" onclick="handleSecretAdminIconTripleTap(event)"
+                    title="アイコンを3回タップすると登録アカウント一覧・管理者リセットを開きます"
+                    class="secret-admin-icon-btn w-16 h-16 mx-auto mb-3 rounded-2xl bg-black/90 p-1.5 shadow-lg border border-white/20 flex items-center justify-center overflow-hidden">
+                    <img src="./EMS.png" alt="EMS Stock Manager" onerror="this.onerror=null;this.src='https://placehold.co/128x128/111827/ffffff?text=EMS';" class="w-full h-full object-contain rounded-xl">
+                </button>
+                <h1 class="text-xl font-extrabold tracking-tight">EMS Stock Manager</h1>
+                <p class="text-xs text-red-100 mt-1">救急資機材 在庫・QR出庫管理システム</p>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="flex bg-slate-100 p-1 rounded-xl">
+                    <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-1.5 text-sm font-bold rounded-md bg-white text-slate-800 shadow-sm transition-all">
+                        ログイン
+                    </button>
+                    <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-1.5 text-sm font-medium rounded-md text-slate-600 hover:text-slate-800 transition-all">
+                        新規隊員登録
+                    </button>
+                </div>
+
+                <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                    <div id="register-fields" class="hidden space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">氏名・階級 *</label>
+                            <input type="text" id="auth-name" placeholder="例：佐藤 健太 救急救命士" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">権限ロール *</label>
+                            <select id="auth-role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-bold text-slate-800">
+                                <option value="user">利用者（救急隊員・スタッフ）</option>
+                                <option value="admin">在庫管理者（1アカウント限定・システム管理兼務）</option>
+                            </select>
+                            <p id="auth-admin-limit-note" class="text-[11px] text-slate-500 mt-1">在庫管理者は1アカウントのみ登録可能です（システム管理も兼務）。</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">職員ID / メールアドレス *</label>
+                        <input type="text" id="auth-email" required placeholder="例：admin@ems.local" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">パスワード *</label>
+                        <input type="password" id="auth-password" required placeholder="パスワードを入力" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+
+                    <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-colors">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>システムにログイン</span>
+                    </button>
+                </form>
+
+                <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                    <p id="admin-status-summary">現在、在庫管理者は未登録です。</p>
+                    <p>※ 上部のロゴアイコンを3回連続タップすると、登録済みアカウント一覧の確認・編集や管理者リセットを行えます。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         メインアプリケーションシェル
+    =========================================== -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col">
+        <!-- ヘッダー -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" id="header-secret-admin-icon-btn" onclick="handleSecretAdminIconTripleTap(event)"
+                        title="アイコンを3回タップすると登録アカウント一覧・管理者リセットを開きます"
+                        class="secret-admin-icon-btn w-10 h-10 rounded-xl bg-black p-1 shadow-xs border border-slate-300 flex items-center justify-center shrink-0 overflow-hidden">
+                        <img src="./EMS.png" alt="EMS" onerror="this.onerror=null;this.src='https://placehold.co/96x96/111827/ffffff?text=EMS';" class="w-full h-full object-contain rounded-lg">
+                    </button>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="font-extrabold text-sm sm:text-base text-slate-900 truncate">EMS Stock Manager</span>
+                            <span id="header-role-badge" class="text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 shrink-0">利用者モード</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-[11px] text-slate-500">
+                            <span id="current-user-name" class="font-bold text-slate-700 truncate">-</span>
+                            <span id="current-user-id" class="font-mono text-[10px]">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <div id="server-status-pill" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span id="server-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span id="server-status-text">常時サーバー接続</span>
+                    </div>
+
+                    <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                        <button type="button" id="role-btn-admin" onclick="switchRole('admin')" class="px-2 py-1 rounded-md text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                            <i class="fa-solid fa-user-shield"></i>
+                            <span>管理者</span>
+                        </button>
+                        <button type="button" id="role-btn-user" onclick="switchRole('user')" class="px-2 py-1 rounded-md text-[11px] font-bold bg-blue-600 text-white flex items-center gap-1">
+                            <i class="fa-solid fa-user"></i>
+                            <span>利用者</span>
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="logout()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span class="hidden sm:inline">ログアウト</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 共用端末の操作者切替バー -->
+            <div class="bg-slate-900 text-white px-3 sm:px-6 py-2 border-t border-slate-800">
+                <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-emerald-400 font-bold whitespace-nowrap"><i class="fa-solid fa-user-clock mr-1"></i>操作中の隊員:</span>
+                        <strong id="shared-operator-name" class="text-white truncate">-</strong>
+                        <span id="shared-operator-id" class="font-mono text-[11px] text-slate-400">(-)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 overflow-x-auto max-w-full py-0.5">
+                        <div id="quick-operator-chips" class="flex items-center gap-1.5"></div>
+                        <button type="button" onclick="openOperatorSwitchModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700 whitespace-nowrap shrink-0">
+                            一覧から選択
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ナビゲーションタブ -->
+            <nav class="bg-white border-t border-slate-100 px-3 sm:px-6 py-1.5">
+                <div class="max-w-7xl mx-auto flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
+                    <button type="button" data-view="scan" onclick="switchView('scan')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 bg-blue-600 text-white shadow-sm">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <span>QR出庫スキャン</span>
+                    </button>
+                    <button type="button" data-view="inventory" onclick="switchView('inventory')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                        <span>在庫一覧</span>
+                        <span id="nav-alert-count" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-red-100 text-red-700">0</span>
+                    </button>
+                    <button type="button" data-view="history" onclick="switchView('history')" class="admin-only hidden nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                        <span>出入庫・監査履歴</span>
+                        <span id="nav-history-count" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-slate-200 text-slate-700">0</span>
+                    </button>
+                    <button type="button" data-view="users" onclick="switchView('users')" class="admin-only hidden nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-users-gear"></i>
+                        <span>隊員・システム管理</span>
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <main id="main-content-container" class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 space-y-5">
+            <!-- 管理者コンソールバナー -->
+            <div id="admin-console-banner" class="admin-only hidden bg-white rounded-2xl border border-red-200 p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span id="admin-console-badge" class="px-2 py-0.5 rounded bg-red-600 text-white text-xs font-bold">在庫管理コンソール</span>
+                    <span id="admin-device-hint" class="text-xs text-slate-600">PC端末を自動認識：デスクトップ管理テーブルビューで表示中</span>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" onclick="openItemModal()" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>新規資機材登録</span>
+                    </button>
+                    <button type="button" onclick="openQuickStockAdjustPicker()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-clipboard-check"></i>
+                        <span>入庫・棚卸調整</span>
+                    </button>
+                    <button type="button" onclick="syncAllToFirestore(true)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>サーバー即時同期</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPIサマリーカード -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <button type="button" onclick="filterByAlert('all')" class="bg-white p-4 rounded-2xl border border-slate-200 text-left hover:border-slate-300 transition-colors shadow-2xs">
+                    <span class="text-xs font-bold text-slate-500 block">登録資機材数</span>
+                    <strong id="kpi-total-items" class="text-2xl font-extrabold text-slate-900 mt-1 block">0</strong>
+                </button>
+                <button type="button" onclick="filterByAlert('low')" class="bg-white p-4 rounded-2xl border border-amber-200 text-left hover:border-amber-300 transition-colors shadow-2xs">
+                    <span class="text-xs font-bold text-amber-700 block">要補充（発注点以下）</span>
+                    <strong id="kpi-low-stock" class="text-2xl font-extrabold text-amber-600 mt-1 block">0</strong>
+                </button>
+                <button type="button" onclick="filterByAlert('out')" class="bg-white p-4 rounded-2xl border border-red-200 text-left hover:border-red-300 transition-colors shadow-2xs">
+                    <span class="text-xs font-bold text-red-700 block">在庫切れ（欠品）</span>
+                    <strong id="kpi-out-stock" class="text-2xl font-extrabold text-red-600 mt-1 block">0</strong>
+                </button>
+                <button type="button" onclick="filterByAlert('expiry')" class="bg-white p-4 rounded-2xl border border-purple-200 text-left hover:border-purple-300 transition-colors shadow-2xs">
+                    <span class="text-xs font-bold text-purple-700 block">使用期限接近（30日以内）</span>
+                    <strong id="kpi-expiring" class="text-2xl font-extrabold text-purple-600 mt-1 block">0</strong>
+                </button>
+            </section>
+
+            <!-- ==========================================
+                 ビュー 1: QR出庫スキャン
+            =========================================== -->
+            <section id="view-scan" class="view-section grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 class="font-extrabold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-camera text-red-600"></i>
+                                QRコード出庫スキャン
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">現在の操作者：<strong id="scan-active-operator-label" class="text-slate-800">-</strong></p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                <input type="checkbox" id="continuous-scan-toggle" checked class="rounded text-red-600">
+                                <span>連続読取</span>
+                            </label>
+                            <button type="button" onclick="startCameraScanner()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-expand"></i>
+                                <span>全画面カメラ起動</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- スキャン待機プレースホルダー -->
+                    <div id="scanner-placeholder" class="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 p-6 text-center space-y-2">
+                        <p id="scanner-status-text" class="text-xs sm:text-sm font-bold text-slate-600">カメラは現在待機中です</p>
+                        <p class="text-[11px] text-slate-400">「全画面カメラ起動」を押すか、右側の管理コード入力・クイック出庫をご利用ください。</p>
+                    </div>
+
+                    <!-- ライブ読取結果バナー＆直近出庫取消 -->
+                    <div id="scan-live-result" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="scan-live-result-badge" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold shrink-0">出庫完了</span>
+                            <span id="scan-live-result-text" class="font-mono font-bold truncate">-</span>
+                        </div>
+                        <button type="button" id="btn-undo-last-outbound" onclick="undoLastOutbound()" class="hidden px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold flex items-center gap-1 shrink-0">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>直近の出庫を取り消し</span>
+                        </button>
+                    </div>
+
+                    <!-- 出庫数量・メモ・手入力フォーム -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">1回の出庫数量</label>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="adjustScanQty(-1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-800">-</button>
+                                <input type="number" id="scan-quantity" min="1" max="50" value="1" class="w-full text-center px-2 py-1.5 rounded-xl border border-slate-300 font-mono font-bold text-sm">
+                                <button type="button" onclick="adjustScanQty(1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-800">+</button>
+                            </div>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">出動事案・備考メモ</label>
+                            <input type="text" id="scan-memo-input" placeholder="例：救急出動（呼吸苦事案）・朝点検など" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleManualCodeSubmit(event)" class="flex items-center gap-2 pt-1">
+                        <input type="text" id="manual-code-input" placeholder="管理コードを入力（例：EMS-001）" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold whitespace-nowrap">
+                            出庫確定
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 直近の出庫履歴 -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-blue-600"></i>
+                            直近の出庫履歴
+                        </h3>
+                        <button type="button" id="btn-recent-undo-outbound" onclick="undoLastOutbound()" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>直近取消</span>
+                        </button>
+                    </div>
+                    <div id="recent-scan-list" class="space-y-2">
+                        <p class="text-xs text-slate-400 text-center py-6">まだ出庫履歴はありません</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 ビュー 2: 在庫一覧
+            =========================================== -->
+            <section id="view-inventory" class="view-section hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <h2 class="font-extrabold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-boxes-stacked text-red-600"></i>
+                        救急資機材 在庫一覧
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="openBulkPrintModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-qrcode"></i>
+                            <span>QRラベル表示</span>
+                        </button>
+                        <button type="button" onclick="openItemModal()" class="admin-only hidden px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>新規登録</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 検索・絞り込み -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input type="text" id="search-input" oninput="renderInventory()" placeholder="資機材名・管理コード・保管場所で検索..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    <select id="category-filter" onchange="renderInventory()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                        <option value="ALL">すべてのカテゴリ</option>
+                        <option value="気道管理・呼吸">気道管理・呼吸</option>
+                        <option value="循環・止血">循環・止血</option>
+                        <option value="外傷・固定">外傷・固定</option>
+                        <option value="薬剤・輸液">薬剤・輸液</option>
+                        <option value="感染防護・その他">感染防護・その他</option>
+                    </select>
+                    <select id="status-filter" onchange="renderInventory()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                        <option value="ALL">すべての在庫状態</option>
+                        <option value="LOW">要補充・欠品のみ</option>
+                        <option value="EXPIRY">使用期限接近（30日以内）</option>
+                    </select>
+                </div>
+
+                <!-- PCテーブル表示 -->
+                <div id="inventory-table-wrapper" class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+                            <tr>
+                                <th class="py-2.5 px-4">コード / QR</th>
+                                <th class="py-2.5 px-4">資機材名称・カテゴリ</th>
+                                <th class="py-2.5 px-4">保管場所</th>
+                                <th class="py-2.5 px-4 text-center">現在在庫 / 発注点</th>
+                                <th class="py-2.5 px-4">使用期限</th>
+                                <th class="py-2.5 px-4 text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- モバイルカード表示 -->
+                <div id="inventory-mobile-cards" class="space-y-3"></div>
+                <div id="inventory-empty" class="hidden py-10 text-center text-slate-400 text-sm">該当する資機材がありません</div>
+            </section>
+
+            <!-- ==========================================
+                 ビュー 3: 出入庫・監査履歴 (在庫管理者専用)
+            =========================================== -->
+            <section id="view-history" class="admin-only view-section hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="font-extrabold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-clipboard-list text-red-600"></i>
+                            出入庫・棚卸・監査履歴
+                        </h2>
+                        <div id="history-active-item-banner" class="hidden mt-1 inline-block text-[11px] font-bold px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs text-slate-500">件数: <strong id="history-filtered-count" class="text-slate-900">0</strong></span>
+                        <span class="text-xs text-emerald-700 font-mono font-bold">入庫: <strong id="history-total-in">+0</strong></span>
+                        <span class="text-xs text-red-700 font-mono font-bold">出庫: <strong id="history-total-out">0</strong></span>
+                        <button type="button" onclick="exportHistoryCSV()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span>CSV出力</span>
+                        </button>
+                        <button type="button" onclick="clearHistoryLogs()" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>履歴削除</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 履歴フィルター -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+                    <input type="text" id="history-keyword-filter" oninput="renderHistory()" placeholder="キーワード検索..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    <select id="history-item-filter" onchange="renderHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                        <option value="ALL">すべての資機材</option>
+                    </select>
+                    <select id="history-type-filter" onchange="renderHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                        <option value="ALL">すべての操作種別</option>
+                        <option value="OUT_ALL">出庫全般（QR・手動）</option>
+                        <option value="QR出庫">QR出庫</option>
+                        <option value="手動出庫">手動出庫</option>
+                        <option value="入庫・補充">入庫・補充</option>
+                        <option value="棚卸修正">棚卸修正</option>
+                        <option value="廃棄処理">廃棄処理</option>
+                        <option value="出庫取消">出庫取消</option>
+                    </select>
+                    <select id="history-user-filter" onchange="renderHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                        <option value="ALL">すべての担当者</option>
+                    </select>
+                    <input type="date" id="history-date-from" onchange="renderHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    <div class="flex items-center gap-1.5">
+                        <input type="date" id="history-date-to" onchange="renderHistory()" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 text-xs">
+                        <button type="button" onclick="resetHistoryFilters()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap">
+                            解除
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PCテーブル表示 -->
+                <div id="history-table-wrapper" class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+                            <tr>
+                                <th class="py-2.5 px-4">日時 / ログID</th>
+                                <th class="py-2.5 px-4">種別</th>
+                                <th class="py-2.5 px-4">資機材</th>
+                                <th class="py-2.5 px-4 text-center">変動</th>
+                                <th class="py-2.5 px-4 text-center">在庫推移</th>
+                                <th class="py-2.5 px-4">担当者</th>
+                                <th class="py-2.5 px-4">手段・備考</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- モバイルカード表示 -->
+                <div id="history-mobile-cards" class="space-y-3"></div>
+            </section>
+
+            <!-- ==========================================
+                 ビュー 4: 隊員・システム管理 (在庫管理者専用)
+            =========================================== -->
+            <section id="view-users" class="admin-only view-section hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="font-extrabold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-users-gear text-red-600"></i>
+                            隊員アカウント・システム管理
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">在庫管理者は1名限定です。隊員追加・権限変更・パスワード確認/初期化を行えます。</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openAddUserModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>利用者を追加</span>
+                        </button>
+                        <button type="button" onclick="resetAdminAccount()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-slash"></i>
+                            <span>管理者権限解除</span>
+                        </button>
+                        <button type="button" onclick="resetAllAccounts()" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>アカウント全初期化</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PCテーブル表示 -->
+                <div id="users-table-wrapper" class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+                            <tr>
+                                <th class="py-2.5 px-4">隊員ID</th>
+                                <th class="py-2.5 px-4">氏名・階級</th>
+                                <th class="py-2.5 px-4">ID / メールアドレス</th>
+                                <th class="py-2.5 px-4">権限ロール</th>
+                                <th class="py-2.5 px-4 text-right">管理操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- モバイルカード表示 -->
+                <div id="users-mobile-cards" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- トースト通知コンテナ & モーダル群 -->
     <div id="admin-secret-reset-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-red-200 max-h-[90vh] flex flex-col">
             <div class="p-4 border-b border-red-100 flex items-center justify-between bg-red-50 shrink-0">
@@ -120,10 +592,7 @@
                     <p id="secret-reset-target-info" class="text-amber-900">登録済みアカウントの氏名・ログインID・パスワード・権限（在庫管理者/利用者）を直接編集またはリセットできます。</p>
                 </div>
 
-                <!-- 登録済みアカウント一覧・編集エリア -->
-                <div id="secret-account-editor-list" class="space-y-2.5">
-                    <!-- JSで動的に描画 -->
-                </div>
+                <div id="secret-account-editor-list" class="space-y-2.5"></div>
 
                 <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100">
                     ※ 「管理者ID・PWをリセット」を押すと現在の在庫管理者アカウントを解除し、新規登録画面から新しい在庫管理者を登録できます。利用者として登録済みのアカウントを「在庫管理者」へ変更して保存することも可能です。
@@ -139,9 +608,6 @@
         </div>
     </div>
 
-    <!-- ==========================================
-         モーダル 6: 隊員パスワード確認・初期化モーダル (在庫管理者専用)
-    =========================================== -->
     <div id="password-manage-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
@@ -189,9 +655,6 @@
         </div>
     </div>
 
-    <!-- ==========================================
-         モーダル 1: QRコード表示・ラベル印刷
-    =========================================== -->
     <div id="qr-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 no-print">
@@ -222,9 +685,6 @@
         </div>
     </div>
 
-    <!-- ==========================================
-         モーダル 2: 新規資機材登録・編集 (在庫管理者専用)
-    =========================================== -->
     <div id="item-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
@@ -287,9 +747,6 @@
         </div>
     </div>
 
-    <!-- ==========================================
-         モーダル 3: 在庫入庫（補充）・棚卸し・廃棄調整 (在庫管理者用)
-    =========================================== -->
     <div id="stock-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
@@ -350,9 +807,6 @@
         </div>
     </div>
 
-    <!-- ==========================================
-         モーダル 4: 利用者隊員追加モーダル (在庫管理者用)
-    =========================================== -->
     <div id="user-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
@@ -385,9 +839,6 @@
         </div>
     </div>
 
-    <!-- ==========================================
-         モーダル 5: 共用端末操作者交代・選択モーダル
-    =========================================== -->
     <div id="operator-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
@@ -401,18 +852,12 @@
             </div>
             <div class="p-5 space-y-4">
                 <p class="text-xs text-slate-500">共用端末を操作する隊員を選んでください。選択した隊員名・IDがすべての出入庫履歴に記録されます。</p>
-                <div id="operator-modal-list" class="space-y-2 max-h-64 overflow-y-auto">
-                    <!-- JSで隊員一覧を描画 -->
-                </div>
+                <div id="operator-modal-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
             </div>
         </div>
     </div>
 
-    <!-- ==========================================
-         カメラ全画面スキャンオーバーレイ
-    =========================================== -->
     <div id="fullscreen-scanner-overlay" class="fixed inset-0 bg-slate-950 text-white z-50 hidden flex flex-col justify-between select-none">
-        <!-- 上部ステータス＆操作バー -->
         <div class="p-3 sm:p-4 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 z-20">
             <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0"></span>
@@ -421,7 +866,6 @@
             </div>
 
             <div class="flex items-center gap-2">
-                <!-- 出庫数量クイック調整 -->
                 <div class="flex items-center gap-1 bg-slate-800 px-2 py-1 rounded-lg border border-slate-700 text-xs">
                     <span class="text-slate-400">出庫数:</span>
                     <button type="button" onclick="adjustScanQty(-1); syncFullscreenScannerHud();" class="w-6 h-6 rounded bg-slate-700 hover:bg-slate-600 font-bold">-</button>
@@ -436,7 +880,6 @@
             </div>
         </div>
 
-        <!-- 中央カメラビューポート -->
         <div class="relative flex-1 w-full bg-black flex items-center justify-center overflow-hidden">
             <div id="fs-qr-reader" class="w-full h-full flex items-center justify-center"></div>
             <div class="scanner-laser"></div>
@@ -445,7 +888,6 @@
             </div>
         </div>
 
-        <!-- 下部直近読取フィードバックバー（全画面カメラ内） -->
         <div class="p-3 sm:p-4 bg-slate-900/95 border-t border-slate-800 flex items-center justify-between gap-2 sm:gap-3 z-20">
             <div class="min-w-0 flex-1 text-xs">
                 <span class="text-slate-400 block text-[10px]">直近の出庫結果</span>
@@ -463,13 +905,7 @@
         </div>
     </div>
 
-    <!-- ==========================================
-         JavaScript アプリケーションロジック
-    =========================================== -->
     <script>
-        // ==========================================
-        // 1. グローバルハンドラスタブ & 永続化ストレージ定義
-        // ==========================================
         const HANDLER_NAMES = [
             'switchAuthTab', 'handleAuthSubmit', 'switchRole',
             'openQuickStockAdjustPicker', 'switchOperator', 'openOperatorSwitchModal',
@@ -506,7 +942,6 @@
             DEVICE_LOGIN_LOCK: 'ems_stock_device_login_lock_v1'
         };
 
-        // 起動時から常時サーバー接続するための既定サーバー設定
         const DEFAULT_SERVER_CONFIG = {
             apiKey: 'AIzaSyDefaultEmsServerKey_2026',
             authDomain: 'ems-stock-manager.firebaseapp.com',
@@ -723,7 +1158,7 @@
                         <span>この端末は1アカウントログインに固定されています</span>
                     </p>
                     <p class="text-amber-900">ログイン対象：<strong>${locked.name}</strong>（ID: <span class="font-mono">${locked.id}</span> / ${locked.email}）</p>
-                    <p class="text-[11px] text-amber-800">別隊員への交代はログイン後、上部の「隊員切替 / 一覧から選択」から行ってください。</p>
+                    <p class="text-[11px] text-amber-800">別隊員への交代はログイン後、上部の「一覧から選択 / 隊員チップ」から行ってください。</p>
                 `;
             } else {
                 noticeEl.classList.add('hidden');
@@ -748,9 +1183,7 @@
                 if (isCloudMode && firestoreDb) {
                     syncAllToFirestore();
                 }
-            } catch (e) {
-                // Storage容量制限時などは安全に無視
-            }
+            } catch (e) {}
         }
 
         function requireAdminPermission(actionName) {
@@ -761,9 +1194,6 @@
             return true;
         }
 
-        // ==========================================
-        // 2. Firebase クラウドサーバー連携ロジック (常時自動接続)
-        // ==========================================
         function resolveServerConfig() {
             const savedCfg = localStorage.getItem(STORAGE_KEYS.FIREBASE_CFG);
             if (savedCfg) {
@@ -772,9 +1202,7 @@
                     if (parsed && parsed.apiKey && parsed.projectId) {
                         return parsed;
                     }
-                } catch (e) {
-                    console.warn('Saved Firebase config invalid:', e);
-                }
+                } catch (e) {}
             }
             return DEFAULT_SERVER_CONFIG;
         }
@@ -915,9 +1343,6 @@
             }
         }
 
-        // ==========================================
-        // 3. 監査ログ生成 & サウンド & トースト通知
-        // ==========================================
         let feedbackSynth = null;
         let lastToneScheduleTime = 0;
 
@@ -933,37 +1358,6 @@
                 }).toDestination();
             }
             return feedbackSynth;
-        }
-
-        function createAuditLog({ actionType, item, delta, beforeStock, afterStock, method, note }) {
-            const now = new Date();
-            const pad = (n) => String(n).padStart(2, '0');
-            const timestamp = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-            const datePrefix = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
-            const seq = String(historyLogs.length + 1).padStart(3, '0');
-
-            const logEntry = {
-                id: `LOG-${datePrefix}-${seq}-${Date.now().toString().slice(-3)}`,
-                timestamp,
-                actionType,
-                itemId: item.id,
-                itemCode: item.code,
-                itemName: item.name,
-                category: item.category,
-                delta,
-                beforeStock,
-                afterStock,
-                userName: currentUser ? currentUser.name : '不明なユーザー',
-                userRole: currentUser ? normalizeRole(currentUser.role) : 'user',
-                userId: currentUser ? currentUser.id : 'UNKNOWN',
-                method,
-                note: note || '-'
-            };
-
-            historyClearedSession = true;
-            historyLogs.unshift(logEntry);
-            saveStateToStorage();
-            return logEntry;
         }
 
         function playFeedbackSound(type) {
@@ -987,9 +1381,7 @@
                     synth.triggerAttackRelease("A3", "8n", baseTime);
                     lastToneScheduleTime = baseTime + 0.12;
                 }
-            } catch (e) {
-                // 音声ブロック時などは安全に無視
-            }
+            } catch (e) {}
         }
 
         function showToast(title, message, type = 'success') {
@@ -1026,9 +1418,6 @@
             }, 3500);
         }
 
-        // ==========================================
-        // 4. 認証・ログイン・権限切替ロジック（在庫管理者1名＋利用者）
-        // ==========================================
         function refreshRegisterRoleOptions() {
             const roleSelect = document.getElementById('auth-role');
             const noteEl = document.getElementById('auth-admin-limit-note');
@@ -1037,8 +1426,8 @@
 
             if (statusSummaryEl) {
                 statusSummaryEl.textContent = existingAdmin
-                    ? `現在の在庫管理者：${existingAdmin.name}（${existingAdmin.id}）。リセットすると別の隊員を在庫管理者に指定または新規登録できます。`
-                    : '現在、在庫管理者は未登録です。新規登録または隊員一覧から在庫管理者を指定できます。';
+                    ? `現在の在庫管理者：${existingAdmin.name}（${existingAdmin.id}）。アイコン3回タップまたは管理者操作から変更・リセットできます。`
+                    : '現在、在庫管理者は未登録です。新規登録またはアカウント一覧から在庫管理者を指定できます。';
             }
 
             if (!roleSelect) return;
@@ -1449,11 +1838,11 @@
         function applyTabStyles(activeViewName) {
             const isAdmin = currentUser && isInventoryAdminRole(currentUser.role);
             const activeClass = isAdmin
-                ? 'nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all bg-red-600 text-white shadow-sm ring-2 ring-red-200'
-                : 'nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all bg-blue-600 text-white shadow-sm ring-2 ring-blue-200';
+                ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all bg-red-600 text-white shadow-sm ring-2 ring-red-200'
+                : 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all bg-blue-600 text-white shadow-sm ring-2 ring-blue-200';
             const inactiveClass = isAdmin
-                ? 'nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all text-slate-600 hover:bg-red-50 hover:text-red-700'
-                : 'nav-tab whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all text-slate-600 hover:bg-blue-50 hover:text-blue-700';
+                ? 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-red-50 hover:text-red-700'
+                : 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all text-slate-600 hover:bg-blue-50 hover:text-blue-700';
 
             document.querySelectorAll('.nav-tab').forEach(tab => {
                 const viewKey = tab.getAttribute('data-view');
@@ -1514,9 +1903,6 @@
             }
         }
 
-        // ==========================================
-        // 6. QRスキャン & 自動出庫処理ロジック
-        // ==========================================
         function adjustScanQty(delta) {
             const input = document.getElementById('scan-quantity');
             if (!input) return;
@@ -1543,9 +1929,6 @@
                 if (!html5QrCode) {
                     html5QrCode = new Html5Qrcode("fs-qr-reader");
                 }
-                document.getElementById('scanner-laser')?.classList.remove('hidden');
-                document.getElementById('camera-controls')?.classList.remove('hidden');
-
                 const qrboxSize = Math.max(180, Math.min(280, Math.floor(Math.min(window.innerWidth, window.innerHeight) * 0.6)));
                 await html5QrCode.start(
                     { facingMode: "environment" },
@@ -1563,8 +1946,6 @@
                 if (overlay) overlay.classList.add('hidden');
                 if (statusEl) statusEl.textContent = 'カメラを起動できませんでした';
                 document.getElementById('scanner-placeholder')?.classList.remove('hidden');
-                document.getElementById('scanner-laser')?.classList.add('hidden');
-                document.getElementById('camera-controls')?.classList.add('hidden');
                 showToast('カメラ起動エラー', 'カメラの権限や接続状況をご確認ください。', 'warning');
             }
         }
@@ -1576,8 +1957,9 @@
                 fsQty.textContent = String(parseInt(qtyInput.value) || 1);
             }
             const fsOp = document.getElementById('fs-operator-label');
-            if (fsOp && currentUser) {
-                fsOp.textContent = `${currentUser.name} (${currentUser.id})`;
+            const actor = getActiveOperator();
+            if (fsOp && actor) {
+                fsOp.textContent = `${actor.name} (${actor.id})`;
             }
         }
 
@@ -1597,8 +1979,6 @@
             const statusEl = document.getElementById('scanner-status-text');
             if (statusEl) statusEl.textContent = 'カメラは現在待機中です';
             document.getElementById('scanner-placeholder')?.classList.remove('hidden');
-            document.getElementById('scanner-laser')?.classList.add('hidden');
-            document.getElementById('camera-controls')?.classList.add('hidden');
         }
 
         function extractCodeFromQrPayload(rawText) {
@@ -1655,6 +2035,38 @@
             processOutboundByCode(code, 'QR出庫操作');
         }
 
+        function createAuditLog({ actionType, item, delta, beforeStock, afterStock, method, note }) {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const timestamp = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+            const datePrefix = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+            const seq = String(historyLogs.length + 1).padStart(3, '0');
+            const actor = getActiveOperator();
+
+            const logEntry = {
+                id: `LOG-${datePrefix}-${seq}-${Date.now().toString().slice(-3)}`,
+                timestamp,
+                actionType,
+                itemId: item.id,
+                itemCode: item.code,
+                itemName: item.name,
+                category: item.category,
+                delta,
+                beforeStock,
+                afterStock,
+                userName: actor ? actor.name : '不明なユーザー',
+                userRole: actor ? normalizeRole(actor.role) : 'user',
+                userId: actor ? actor.id : 'UNKNOWN',
+                method,
+                note: note || '-'
+            };
+
+            historyClearedSession = true;
+            historyLogs.unshift(logEntry);
+            saveStateToStorage();
+            return logEntry;
+        }
+
         function processOutboundByCode(code, methodLabel, rawPayload = null) {
             const cleanCode = extractCodeFromQrPayload(code).toUpperCase();
             const displayRaw = rawPayload || cleanCode;
@@ -1681,7 +2093,6 @@
             const beforeStock = item.stock;
             item.stock -= actualDeduct;
             const afterStock = item.stock;
-            const actor = getActiveOperator();
             const memoInput = document.getElementById('scan-memo-input');
             const memoText = (memoInput && memoInput.value.trim()) ? memoInput.value.trim() : `${methodLabel} (${displayRaw})`;
 
@@ -1722,38 +2133,6 @@
             }
 
             refreshAllViews();
-        }
-
-        function createAuditLog({ actionType, item, delta, beforeStock, afterStock, method, note }) {
-            const now = new Date();
-            const pad = (n) => String(n).padStart(2, '0');
-            const timestamp = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-            const datePrefix = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
-            const seq = String(historyLogs.length + 1).padStart(3, '0');
-            const actor = getActiveOperator();
-
-            const logEntry = {
-                id: `LOG-${datePrefix}-${seq}-${Date.now().toString().slice(-3)}`,
-                timestamp,
-                actionType,
-                itemId: item.id,
-                itemCode: item.code,
-                itemName: item.name,
-                category: item.category,
-                delta,
-                beforeStock,
-                afterStock,
-                userName: actor ? actor.name : '不明なユーザー',
-                userRole: actor ? normalizeRole(actor.role) : 'user',
-                userId: actor ? actor.id : 'UNKNOWN',
-                method,
-                note: note || '-'
-            };
-
-            historyClearedSession = true;
-            historyLogs.unshift(logEntry);
-            saveStateToStorage();
-            return logEntry;
         }
 
         function undoLastOutbound() {
@@ -1802,9 +2181,6 @@
             refreshAllViews();
         }
 
-        // ==========================================
-        // 7. QRコード生成・印刷プレビュー (QRCode.js)
-        // ==========================================
         function buildFallbackQrSvg(text, size = 160) {
             const cells = 21;
             const moduleSize = size / cells;
@@ -1892,9 +2268,6 @@
         }
         window.openQrModal = openQrModal;
 
-        // ==========================================
-        // 8. 資機材マスタ登録・編集・入庫/棚卸/廃棄 (在庫管理者専用)
-        // ==========================================
         function openItemModal(editId = null) {
             if (!requireAdminPermission('資機材マスタの新規登録・編集')) return;
             const modal = document.getElementById('item-modal');
@@ -2083,9 +2456,6 @@
             showToast('削除完了', `「${item.name}」を資機材マスタから削除し、監査ログに記録しました。`, 'info');
         }
 
-        // ==========================================
-        // 9. 上部アイコン3回タップ 管理者リセット & 隊員管理 & 監査履歴 & CSV出力
-        // ==========================================
         function handleSecretAdminIconTripleTap(event) {
             if (event && typeof event.preventDefault === 'function' && event.cancelable) {
                 event.preventDefault();
@@ -2304,9 +2674,7 @@
                 try {
                     const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
                     await fsMod.setDoc(fsMod.doc(firestoreDb, 'users', String(userId)), users[targetIdx], { merge: true });
-                } catch (e) {
-                    console.warn('Firestore secret account edit warning:', e);
-                }
+                } catch (e) {}
             }
 
             refreshRegisterRoleOptions();
@@ -2346,9 +2714,7 @@
                 try {
                     const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
                     await fsMod.deleteDoc(fsMod.doc(firestoreDb, 'users', String(userId)));
-                } catch (e) {
-                    console.warn('Firestore secret account delete warning:', e);
-                }
+                } catch (e) {}
             }
 
             refreshRegisterRoleOptions();
@@ -2389,9 +2755,7 @@
                     for (const u of users) {
                         await fsMod.setDoc(fsMod.doc(firestoreDb, 'users', String(u.id)), u, { merge: true });
                     }
-                } catch (e) {
-                    console.warn('Secret admin reset firestore sync warning:', e);
-                }
+                } catch (e) {}
             }
 
             closeModal('admin-secret-reset-modal');
@@ -2497,7 +2861,6 @@
             showToast('管理者リセット完了', `${currentAdmin.name} の在庫管理者権限を解除しました。新しい在庫管理者を指定または新規登録できます。`, 'success');
         }
 
-        // 登録されているすべての隊員アカウント情報を初期化する処理
         async function resetAllAccounts() {
             if (!requireAdminPermission('登録済みアカウント情報の全初期化')) return;
             if (users.length === 0) {
@@ -2514,9 +2877,7 @@
             try {
                 localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify([]));
                 localStorage.removeItem(STORAGE_KEYS.SESSION_USER);
-            } catch (e) {
-                console.warn('Local storage account reset warning:', e);
-            }
+            } catch (e) {}
 
             if (isCloudMode && firestoreDb) {
                 try {
@@ -2526,9 +2887,7 @@
                             await fsMod.deleteDoc(fsMod.doc(firestoreDb, 'users', String(u.id)));
                         }
                     }
-                } catch (e) {
-                    console.warn('Firestore users reset warning:', e);
-                }
+                } catch (e) {}
             }
 
             stopCameraScanner();
@@ -2563,9 +2922,7 @@
                 try {
                     const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
                     await fsMod.deleteDoc(fsMod.doc(firestoreDb, 'users', String(userId)));
-                } catch (e) {
-                    console.warn('Firestore user delete error:', e);
-                }
+                } catch (e) {}
             }
 
             refreshRegisterRoleOptions();
@@ -2662,9 +3019,7 @@
                             await fsMod.deleteDoc(fsMod.doc(firestoreDb, 'audit_logs', String(log.id)));
                         }
                     }
-                } catch (e) {
-                    console.warn('Firestore audit_logs clear warning:', e);
-                }
+                } catch (e) {}
             }
 
             refreshAllViews();
@@ -2944,9 +3299,6 @@
             }).join('');
         }
 
-        // ==========================================
-        // 10. 共通UIレンダリング・フィルター・CSV出力・モーダル補助
-        // ==========================================
         function isExpiringSoon(expiryStr, daysThreshold = 30) {
             if (!expiryStr) return false;
             const expDate = new Date(expiryStr + 'T23:59:59');
@@ -3256,9 +3608,6 @@
             renderUsers();
         }
 
-        // ==========================================
-        // 11. 初期起動処理 (Firebase接続確認 & グローバル公開)
-        // ==========================================
         const globalHandlers = {
             switchAuthTab,
             handleAuthSubmit,
