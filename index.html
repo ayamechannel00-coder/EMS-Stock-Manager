@@ -97,11 +97,10 @@
     <div id="login-screen" class="fixed inset-0 bg-slate-900/95 backdrop-blur-sm z-40 flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-auto">
             <!-- ヘッダー（上部アイコン3回タップで管理者ID・PWリセットモーダル起動） -->
-            <!-- ヘッダー -->
             <div class="bg-gradient-to-r from-red-600 to-rose-700 p-6 text-white text-center relative">
-                <div class="w-16 h-16 bg-slate-950 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg overflow-hidden p-1 border border-white/25">
-                    <img src="./EMS.png" alt="EMS Stock アイコン" onerror="this.onerror=null;this.src='https://placehold.co/128x128/090d16/ffffff?text=EMS';" class="w-full h-full object-contain rounded-xl">
-                </div>
+                <button type="button" onclick="handleSecretAdminIconTripleTap()" title="アイコンを3回タップすると管理者ID・PWリセット画面を開きます" class="w-16 h-16 bg-slate-950 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg overflow-hidden p-1 border border-white/25 cursor-pointer active:scale-95 transition-transform focus:outline-none">
+                    <img src="./EMS.png" alt="EMS Stock アイコン" onerror="this.onerror=null;this.src='https://placehold.co/128x128/090d16/ffffff?text=EMS';" class="w-full h-full object-contain rounded-xl pointer-events-none">
+                </button>
                 <h1 class="text-2xl font-bold tracking-tight">EMS Stock Manager</h1>
                 <p class="text-red-100 text-sm mt-1">救急資機材 在庫・QR出庫管理システム</p>
             </div>
@@ -180,11 +179,10 @@
         <header class="bg-white border-b border-slate-200 sticky top-[41px] z-30 shadow-sm">
             <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[3.75rem] py-1.5 flex items-center justify-between gap-2">
                 <!-- ロゴ（上部アイコン3回タップで管理者ID・PWリセットモーダル起動） -->
-                <!-- ロゴ -->
                 <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 bg-slate-950 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 overflow-hidden p-0.5 border border-slate-800">
-                        <img src="./EMS.png" alt="EMS Stock" onerror="this.onerror=null;this.src='https://placehold.co/96x96/090d16/ffffff?text=EMS';" class="w-full h-full object-contain rounded-lg">
-                    </div>
+                    <button type="button" onclick="handleSecretAdminIconTripleTap()" title="アイコンを3回タップすると管理者ID・PWリセット画面を開きます" class="w-9 h-9 sm:w-10 sm:h-10 bg-slate-950 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 overflow-hidden p-0.5 border border-slate-800 cursor-pointer active:scale-95 transition-transform focus:outline-none">
+                        <img src="./EMS.png" alt="EMS Stock" onerror="this.onerror=null;this.src='https://placehold.co/96x96/090d16/ffffff?text=EMS';" class="w-full h-full object-contain rounded-lg pointer-events-none">
+                    </button>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5 sm:gap-2">
                             <span class="font-bold text-slate-900 text-sm sm:text-lg tracking-tight truncate">EMS Stock</span>
