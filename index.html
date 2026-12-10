@@ -32,6 +32,12 @@
             color: #0f172a;
             overflow-x: hidden;
         }
+        .secret-admin-icon-btn {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
         /* スキャンレーザーアニメーション */
         @keyframes scanline {
             0% { top: 5%; }
@@ -98,8 +104,8 @@
         <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-auto">
             <!-- ヘッダー（上部アイコン3回タップで管理者ID・PWリセットモーダル起動） -->
             <div class="bg-gradient-to-r from-red-600 to-rose-700 p-6 text-white text-center relative">
-                <button type="button" onclick="handleSecretAdminIconTripleTap()" title="アイコンを3回タップすると管理者ID・PWリセット画面を開きます" class="w-16 h-16 bg-slate-950 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg overflow-hidden p-1 border border-white/25 cursor-pointer active:scale-95 transition-transform focus:outline-none">
-                    <img src="./EMS.png" alt="EMS Stock アイコン" onerror="this.onerror=null;this.src='https://placehold.co/128x128/090d16/ffffff?text=EMS';" class="w-full h-full object-contain rounded-xl pointer-events-none">
+                <button type="button" id="login-secret-admin-icon-btn" title="アイコンを3回タップすると管理者ID・PWリセット画面を開きます" class="secret-admin-icon-btn w-16 h-16 bg-slate-950 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg overflow-hidden p-1 border border-white/25 cursor-pointer active:scale-95 transition-transform focus:outline-none">
+                    <img src="./EMS.png" alt="EMS Stock アイコン" onerror="this.onerror=null;this.src='https://placehold.co/128x128/090d16/ffffff?text=EMS';" class="w-full h-full object-contain rounded-xl pointer-events-none select-none">
                 </button>
                 <h1 class="text-2xl font-bold tracking-tight">EMS Stock Manager</h1>
                 <p class="text-red-100 text-sm mt-1">救急資機材 在庫・QR出庫管理システム</p>
@@ -180,8 +186,8 @@
             <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[3.75rem] py-1.5 flex items-center justify-between gap-2">
                 <!-- ロゴ（上部アイコン3回タップで管理者ID・PWリセットモーダル起動） -->
                 <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-                    <button type="button" onclick="handleSecretAdminIconTripleTap()" title="アイコンを3回タップすると管理者ID・PWリセット画面を開きます" class="w-9 h-9 sm:w-10 sm:h-10 bg-slate-950 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 overflow-hidden p-0.5 border border-slate-800 cursor-pointer active:scale-95 transition-transform focus:outline-none">
-                        <img src="./EMS.png" alt="EMS Stock" onerror="this.onerror=null;this.src='https://placehold.co/96x96/090d16/ffffff?text=EMS';" class="w-full h-full object-contain rounded-lg pointer-events-none">
+                    <button type="button" id="header-secret-admin-icon-btn" title="アイコンを3回タップすると管理者ID・PWリセット画面を開きます" class="secret-admin-icon-btn w-9 h-9 sm:w-10 sm:h-10 bg-slate-950 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 overflow-hidden p-0.5 border border-slate-800 cursor-pointer active:scale-95 transition-transform focus:outline-none">
+                        <img src="./EMS.png" alt="EMS Stock" onerror="this.onerror=null;this.src='https://placehold.co/96x96/090d16/ffffff?text=EMS';" class="w-full h-full object-contain rounded-lg pointer-events-none select-none">
                     </button>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5 sm:gap-2">
@@ -2424,7 +2430,10 @@
         // ==========================================
         // 9. 上部アイコン3回タップ 管理者リセット & 隊員管理 & 監査履歴 & CSV出力
         // ==========================================
-        function handleSecretAdminIconTripleTap() {
+        function handleSecretAdminIconTripleTap(event) {
+            if (event && typeof event.preventDefault === 'function' && event.cancelable) {
+                event.preventDefault();
+            }
             secretIconTapCount += 1;
             if (secretIconTapTimer) {
                 clearTimeout(secretIconTapTimer);
@@ -2438,7 +2447,44 @@
             secretIconTapTimer = setTimeout(() => {
                 secretIconTapCount = 0;
                 secretIconTapTimer = null;
-            }, 1500);
+            }, 2200);
+        }
+
+        function bindSecretAdminIconEvents() {
+            const ids = ['login-secret-admin-icon-btn', 'header-secret-admin-icon-btn'];
+            ids.forEach((btnId) => {
+                const btn = document.getElementById(btnId);
+                if (!btn || btn.dataset.secretBound === 'true') return;
+                btn.dataset.secretBound = 'true';
+
+                let lastPointerTriggerAt = 0;
+                const triggerOnce = (e) => {
+                    const now = Date.now();
+                    if (now - lastPointerTriggerAt < 250) {
+                        return;
+                    }
+                    lastPointerTriggerAt = now;
+                    handleSecretAdminIconTripleTap(e);
+                };
+
+                if (window.PointerEvent) {
+                    btn.addEventListener('pointerdown', (e) => {
+                        if (e.cancelable) e.preventDefault();
+                        triggerOnce(e);
+                    }, { passive: false });
+                    btn.addEventListener('click', (e) => {
+                        if (e.pointerType === 'mouse' || e.detail === 0) {
+                            triggerOnce(e);
+                        }
+                    });
+                } else {
+                    btn.addEventListener('touchstart', (e) => {
+                        if (e.cancelable) e.preventDefault();
+                        triggerOnce(e);
+                    }, { passive: false });
+                    btn.addEventListener('click', (e) => triggerOnce(e));
+                }
+            });
         }
 
         function openSecretAdminResetModal() {
@@ -3407,6 +3453,7 @@
             try {
                 ensureGlobalHandlerStubs();
                 Object.assign(window, globalHandlers);
+                bindSecretAdminIconEvents();
                 historyLogs = [];
                 localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
                 users = enforceSingleAdminRule(users);
@@ -3419,8 +3466,12 @@
         }
 
         if (document.readyState === 'loading') {
-            window.addEventListener('DOMContentLoaded', bootstrapApp);
+            window.addEventListener('DOMContentLoaded', () => {
+                bindSecretAdminIconEvents();
+                bootstrapApp();
+            });
         } else {
+            bindSecretAdminIconEvents();
             bootstrapApp();
         }
 
