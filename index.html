@@ -139,8 +139,10 @@
                     </div>
                     <h2 class="font-extrabold text-lg text-slate-900">新しい端末を登録</h2>
                     <p class="text-sm text-slate-600 mt-2 flex-1">管理者が発行した一度限りの登録QRコードを読み取り、この端末を登録します。</p>
-                    <div class="mt-5 px-3 py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-bold text-center">
-                        次工程で端末登録機能を追加
+                    <div class="mt-5 px-3 py-3 rounded-lg bg-emerald-50 border border-emerald-100 text-xs text-emerald-900 space-y-1">
+                        <p class="font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>端末認証の準備</p>
+                        <p id="terminal-auth-status" role="status" class="text-emerald-800">Firebase接続後に、この端末専用の認証状態を確認します。</p>
+                        <p class="text-[11px] text-emerald-800">※ 匿名認証は端末を識別する準備です。管理者発行QRによる正式登録が完了するまでは、利用許可を意味しません。</p>
                     </div>
                 </section>
             </div>
@@ -1341,6 +1343,14 @@
             await startFirebaseConnection(targetConfig, false);
         }
 
+        function updateTerminalAuthStatus(message, uid = '') {
+            const status = document.getElementById('terminal-auth-status');
+            if (!status) return;
+            const safeMessage = String(message || '');
+            const safeUid = String(uid || '');
+            status.textContent = safeUid ? safeMessage + ' 端末認証ID: ' + safeUid : safeMessage;
+        }
+
         async function startFirebaseConnection(configObj, silent = false) {
             try {
                 const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
@@ -1356,6 +1366,30 @@
                 firestoreDb = fsMod.getFirestore(firebaseAppInstance);
                 firebaseAuthModule = authMod;
                 firebaseAuthInstance = authMod.getAuth(firebaseAppInstance);
+
+                // 管理者が既にログインしている場合はその認証を維持する。
+                // 未ログイン端末だけ匿名認証し、端末ごとのFirebase UIDを取得する。
+                // 匿名認証だけでは端末を利用許可せず、管理者発行QRによる登録を別途必要とする。
+                if (!firebaseAuthInstance.currentUser) {
+                    updateTerminalAuthStatus('端末の匿名認証を開始しています...');
+                    try {
+                        const terminalCredential = await authMod.signInAnonymously(firebaseAuthInstance);
+                        updateTerminalAuthStatus(
+                            '端末の匿名認証が完了しました。管理者による正式登録待ちです。',
+                            terminalCredential.user.uid
+                        );
+                    } catch (authError) {
+                        console.error('Anonymous terminal authentication failed:', authError);
+                        updateTerminalAuthStatus('匿名認証を開始できません。Firebase Authenticationで「匿名」プロバイダを有効にしてください。');
+                    }
+                } else if (firebaseAuthInstance.currentUser.isAnonymous) {
+                    updateTerminalAuthStatus(
+                        '端末の匿名認証済みです。管理者による正式登録待ちです。',
+                        firebaseAuthInstance.currentUser.uid
+                    );
+                } else {
+                    updateTerminalAuthStatus('管理者アカウントで認証済みです。', firebaseAuthInstance.currentUser.uid);
+                }
 
                 const invCol = fsMod.collection(firestoreDb, 'inventory');
                 // 起動時にローカル在庫をFirestoreへ自動投入しない。
