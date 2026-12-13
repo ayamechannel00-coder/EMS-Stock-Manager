@@ -1,0 +1,86 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Firebase Authentication の users/{uid} に保存した管理者情報を確認する。
+    // この情報はFirebase Consoleで管理し、アプリからは変更させない。
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'systemAdmin'];
+    }
+
+    // 承認済みの匿名認証端末だけを一般端末として扱う。
+    function isApprovedTerminal() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && exists(/databases/$(database)/documents/terminals/$(request.auth.uid))
+        && get(/databases/$(database)/documents/terminals/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/terminals/$(request.auth.uid)).data.uid == request.auth.uid;
+    }
+
+    function canUseAppData() {
+      return isAdmin() || isApprovedTerminal();
+    }
+
+    // 管理者プロフィール：本人の読み取りだけ許可。アプリからの書き込みは禁止。
+    match /users/{userId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // 端末登録申請：端末は自分自身の申請を1件作成できる。
+    // 申請内容の変更・削除は管理者による却下処理以外では許可しない。
+    match /terminalRequests/{terminalUid} {
+      allow get: if (request.auth != null && request.auth.uid == terminalUid) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && request.auth.uid == terminalUid
+        && request.resource.data.keys().hasAll(['uid', 'terminalId', 'name', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'terminalId', 'name', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.terminalId is string
+        && request.resource.data.terminalId.matches('^[A-Za-z0-9_-]{3,40}$')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 端末台帳：端末自身は状態を確認できるが、登録・停止・変更は管理者だけ。
+    match /terminals/{terminalUid} {
+      allow get: if (request.auth != null && request.auth.uid == terminalUid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 在庫・出入庫履歴：管理者または承認済み端末だけが利用できる。
+    match /inventory/{documentId} {
+      allow read, write: if canUseAppData();
+    }
+
+    match /audit_logs/{documentId} {
+      allow read, write: if canUseAppData();
+    }
+
+    // 職員名簿：閲覧は管理者・承認済み端末、追加・変更は管理者のみ。
+    match /staff/{staffId} {
+      allow read: if canUseAppData();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 上記以外のコレクションはすべて拒否。
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
