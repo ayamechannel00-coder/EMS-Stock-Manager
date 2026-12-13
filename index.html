@@ -1748,9 +1748,8 @@
                 for (const log of historyLogs) {
                     await fsMod.setDoc(fsMod.doc(firestoreDb, 'audit_logs', String(log.id)), log, { merge: true });
                 }
-                for (const u of users) {
-                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'users', String(u.id)), u, { merge: true });
-                }
+                // usersコレクションはFirebase管理者権限情報専用。
+                // アプリ内の一般利用者一覧からは書き込み・同期しない。
                 if (notifyUser) {
                     showToast('サーバー同期完了', '最新の在庫・履歴・隊員情報をサーバーへ保存しました。', 'success');
                 }
@@ -3240,12 +3239,8 @@
                 localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
             } catch (e) {}
 
-            if (isCloudMode && firestoreDb) {
-                try {
-                    const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-                    await fsMod.setDoc(fsMod.doc(firestoreDb, 'users', String(userId)), users[targetIdx], { merge: true });
-                } catch (e) {}
-            }
+            // Firebase usersコレクションは管理者権限情報専用のため、
+            // アプリ内利用者情報の変更を同期しない。
 
             refreshRegisterRoleOptions();
             updateLoginScreenDeviceLockNotice();
@@ -3280,12 +3275,7 @@
                 localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
             } catch (e) {}
 
-            if (isCloudMode && firestoreDb) {
-                try {
-                    const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-                    await fsMod.deleteDoc(fsMod.doc(firestoreDb, 'users', String(userId)));
-                } catch (e) {}
-            }
+            // Firebase usersコレクションの管理者権限情報はここから削除しない。
 
             refreshRegisterRoleOptions();
             updateLoginScreenDeviceLockNotice();
@@ -3316,17 +3306,7 @@
                 localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
             } catch (e) {}
 
-            if (isCloudMode && firestoreDb) {
-                try {
-                    const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-                    if (existingAdmin && existingAdmin.id) {
-                        await fsMod.deleteDoc(fsMod.doc(firestoreDb, 'users', String(existingAdmin.id)));
-                    }
-                    for (const u of users) {
-                        await fsMod.setDoc(fsMod.doc(firestoreDb, 'users', String(u.id)), u, { merge: true });
-                    }
-                } catch (e) {}
-            }
+            // Firebase usersコレクションの管理者権限情報はここから変更・削除しない。
 
             closeModal('admin-secret-reset-modal');
             refreshRegisterRoleOptions();
@@ -3449,16 +3429,7 @@
                 localStorage.removeItem(STORAGE_KEYS.SESSION_USER);
             } catch (e) {}
 
-            if (isCloudMode && firestoreDb) {
-                try {
-                    const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-                    for (const u of prevUsers) {
-                        if (u && u.id) {
-                            await fsMod.deleteDoc(fsMod.doc(firestoreDb, 'users', String(u.id)));
-                        }
-                    }
-                } catch (e) {}
-            }
+            // アプリ内アカウント初期化ではFirebase usersコレクションを変更しない。
 
             stopCameraScanner();
             refreshRegisterRoleOptions();
@@ -3488,12 +3459,7 @@
             users = users.filter(x => x.id !== userId);
             saveStateToStorage();
 
-            if (isCloudMode && firestoreDb) {
-                try {
-                    const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-                    await fsMod.deleteDoc(fsMod.doc(firestoreDb, 'users', String(userId)));
-                } catch (e) {}
-            }
+            // Firebase usersコレクションの管理者権限情報はここから削除しない。
 
             refreshRegisterRoleOptions();
             renderSharedOperatorBar();
