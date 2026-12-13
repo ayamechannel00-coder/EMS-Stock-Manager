@@ -58,3 +58,15 @@
 - Firestoreの既存データやルールを、事前確認なしに削除・上書きしない。
 - まず認証・権限・端末登録・職員選択の基盤を実装し、次に在庫操作と履歴を接続する。
 - テスト後にユーザーの確認を得てからmainへ反映する。
+
+
+## 一回限りの端末登録QR（Cloud Functions）
+- 管理者だけがCallable Functionで登録トークンを発行できる。
+- トークンは暗号学的乱数32バイトで生成し、FirestoreにはSHA-256ハッシュだけを保存する。
+- 有効期限は発行から24時間。使用済み・取消済み・期限切れトークンは拒否する。
+- 登録時は匿名認証済みUIDを確認し、Firestore transaction内でトークン確認、端末作成、トークン使用済み更新を一体化する。同時利用でも成功する端末は1台だけ。
+- 未使用トークンは管理者が取消可能。
+- Cloud FunctionsはAdmin SDKで処理するため、Firestore Security Rulesを迂回する。Callable Function側で管理者権限と匿名認証を必ず検証する。
+- Functionsの配置先はasia-northeast1、Node.js 20。
+- GitHub Pagesの画面連携、Firestore Security Rulesの端末アクセス制御、実環境へのFunctionsデプロイは別工程。デプロイ前にFirebaseの課金プラン（Blaze）と請求先設定が必要になる場合があるため、ユーザー確認なしに変更・デプロイしない。
+- 現段階ではFunctionsソースを追加しただけで、デプロイも画面連携も未完了。登録QRはまだ発行・使用できない。
