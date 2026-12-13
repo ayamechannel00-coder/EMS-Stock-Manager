@@ -128,9 +128,9 @@
                     </div>
                     <h2 class="font-extrabold text-lg text-slate-900">管理者ログイン</h2>
                     <p class="text-sm text-slate-600 mt-2 flex-1">システム管理者・在庫管理者専用のログイン入口です。Firebase Authenticationで認証します。</p>
-                    <div class="mt-5 px-3 py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-bold text-center">
-                        次工程でFirebase認証と接続
-                    </div>
+                    <button type="button" onclick="openAdminLoginPanel()" class="mt-5 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold text-center">
+                        管理者ログインへ進む
+                    </button>
                 </section>
 
                 <section class="bg-white rounded-2xl p-5 shadow-xl border border-emerald-200 flex flex-col">
@@ -144,6 +144,32 @@
                     </div>
                 </section>
             </div>
+
+            <section id="admin-login-panel" class="hidden mt-5 bg-white rounded-2xl p-5 sm:p-6 shadow-xl border border-red-200">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="font-extrabold text-lg text-slate-900">管理者ログイン</h2>
+                        <p class="text-xs text-slate-500 mt-1">登録済みの管理者メールアドレスとパスワードを入力してください。</p>
+                    </div>
+                    <button type="button" onclick="closeAdminLoginPanel()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap">
+                        <i class="fa-solid fa-arrow-left mr-1"></i>戻る
+                    </button>
+                </div>
+                <form id="admin-login-form" onsubmit="handleAdminFirebaseLogin(event)" class="space-y-3">
+                    <div>
+                        <label for="admin-login-email" class="block text-xs font-bold text-slate-700 mb-1">メールアドレス</label>
+                        <input id="admin-login-email" type="email" autocomplete="username" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" placeholder="管理者メールアドレス">
+                    </div>
+                    <div>
+                        <label for="admin-login-password" class="block text-xs font-bold text-slate-700 mb-1">パスワード</label>
+                        <input id="admin-login-password" type="password" autocomplete="current-password" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" placeholder="パスワード">
+                    </div>
+                    <button id="admin-login-submit" type="submit" class="w-full px-4 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">
+                        <i class="fa-solid fa-right-to-bracket mr-1"></i>ログイン
+                    </button>
+                    <p id="admin-login-message" class="text-xs text-slate-500" role="status">ログイン後、Firestore上の管理者権限を確認します。</p>
+                </form>
+            </section>
 
             <section id="staff-selection-panel" class="hidden mt-5 bg-white rounded-2xl p-5 sm:p-6 shadow-xl border border-slate-200">
                 <div class="flex items-center justify-between gap-3 mb-4">
@@ -1037,6 +1063,8 @@
         let currentQrModalItem = null;
         let isCloudMode = false;
         let firebaseAppInstance = null;
+        let firebaseAuthInstance = null;
+        let firebaseAuthModule = null;
         let firestoreDb = null;
         let firestoreUnsubscribers = [];
         let detectedDeviceMode = 'desktop';
@@ -1300,6 +1328,7 @@
             try {
                 const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
                 const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                const authMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
 
                 firestoreUnsubscribers.forEach(unsub => {
                     try { unsub(); } catch (e) {}
@@ -1308,6 +1337,8 @@
 
                 firebaseAppInstance = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(configObj);
                 firestoreDb = fsMod.getFirestore(firebaseAppInstance);
+                firebaseAuthModule = authMod;
+                firebaseAuthInstance = authMod.getAuth(firebaseAppInstance);
 
                 const invCol = fsMod.collection(firestoreDb, 'inventory');
                 const snapCheck = await fsMod.getDocs(invCol);
@@ -1638,6 +1669,89 @@
                 .filter(user => user.accountType !== 'terminal')
                 .filter(user => normalizeRole(user.role) === 'user')
                 .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ja'));
+        }
+
+        function openAdminLoginPanel() {
+            const grid = document.querySelector('#login-screen .grid');
+            const staffPanel = document.getElementById('staff-selection-panel');
+            const panel = document.getElementById('admin-login-panel');
+            if (grid) grid.classList.add('hidden');
+            if (staffPanel) staffPanel.classList.add('hidden');
+            if (panel) panel.classList.remove('hidden');
+            const email = document.getElementById('admin-login-email');
+            setTimeout(() => email?.focus(), 0);
+        }
+
+        function closeAdminLoginPanel() {
+            const panel = document.getElementById('admin-login-panel');
+            const grid = document.querySelector('#login-screen .grid');
+            if (panel) panel.classList.add('hidden');
+            if (grid) grid.classList.remove('hidden');
+            const message = document.getElementById('admin-login-message');
+            if (message) message.textContent = 'ログイン後、Firestore上の管理者権限を確認します。';
+        }
+
+        async function handleAdminFirebaseLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('admin-login-email')?.value.trim();
+            const password = document.getElementById('admin-login-password')?.value;
+            const button = document.getElementById('admin-login-submit');
+            const message = document.getElementById('admin-login-message');
+            if (!email || !password) return;
+            if (!firebaseAuthInstance || !firebaseAuthModule || !firestoreDb) {
+                showToast('接続準備中', 'Firebaseへの接続がまだ完了していません。少し待ってから再度お試しください。', 'warning');
+                return;
+            }
+            if (button) {
+                button.disabled = true;
+                button.textContent = '認証中...';
+            }
+            if (message) message.textContent = 'Firebase Authenticationで認証しています...';
+            try {
+                const credential = await firebaseAuthModule.signInWithEmailAndPassword(firebaseAuthInstance, email, password);
+                const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                const profileSnap = await fsMod.getDoc(fsMod.doc(firestoreDb, 'users', credential.user.uid));
+                if (!profileSnap.exists()) {
+                    await firebaseAuthModule.signOut(firebaseAuthInstance);
+                    if (message) message.textContent = '認証は成功しましたが、職員権限情報が登録されていません。管理者に確認してください。';
+                    showToast('権限情報がありません', 'Firebase Authenticationの認証だけでは管理者機能を利用できません。', 'warning');
+                    return;
+                }
+                const profile = profileSnap.data();
+                if (profile.active === false || !['admin', 'systemAdmin'].includes(String(profile.role || '').toLowerCase())) {
+                    await firebaseAuthModule.signOut(firebaseAuthInstance);
+                    if (message) message.textContent = 'このアカウントには管理者権限がありません。';
+                    showToast('管理者権限なし', '管理者として登録されたアカウントのみ利用できます。', 'error');
+                    return;
+                }
+                const adminUser = {
+                    ...profile,
+                    id: credential.user.uid,
+                    name: profile.name || credential.user.email || '管理者',
+                    role: 'admin',
+                    baseRole: 'admin',
+                    email: credential.user.email || email
+                };
+                loginUser(adminUser);
+                showToast('管理者ログイン成功', '管理者権限を確認しました。', 'success');
+            } catch (error) {
+                console.error('Admin Firebase login failed:', error);
+                if (error?.code === 'permission-denied' || error?.code === 'firestore/permission-denied') {
+                    if (message) message.textContent = 'ログイン認証は成功しましたが、Firestoreの権限設定により管理者情報を確認できません。セキュリティルールの設定が必要です。';
+                    try { await firebaseAuthModule.signOut(firebaseAuthInstance); } catch (_) {}
+                    showToast('権限設定が未完了', '安全確認のためログインを終了しました。Firestoreのセキュリティルールを先に設定します。', 'warning');
+                } else {
+                    if (message) message.textContent = 'ログインできませんでした。メールアドレス・パスワード・通信状態を確認してください。';
+                    showToast('ログイン失敗', '入力内容またはFirebase Authenticationの設定を確認してください。', 'error');
+                }
+            } finally {
+                if (button) {
+                    button.disabled = false;
+                    button.innerHTML = '<i class="fa-solid fa-right-to-bracket mr-1"></i>ログイン';
+                }
+                const passwordInput = document.getElementById('admin-login-password');
+                if (passwordInput) passwordInput.value = '';
+            }
         }
 
         function openStaffSelectionScreen() {
@@ -3749,6 +3863,9 @@
         }
 
         const globalHandlers = {
+            openAdminLoginPanel,
+            closeAdminLoginPanel,
+            handleAdminFirebaseLogin,
             switchAuthTab,
             handleAuthSubmit,
             switchRole,
