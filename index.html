@@ -625,6 +625,21 @@
                  ビュー 4: 隊員・システム管理 (在庫管理者専用)
             =========================================== -->
             <section id="view-users" class="admin-only view-section hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+                <!-- 新方式：一般職員名簿（usersの管理者アカウントとは分離） -->
+                <section class="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+                    <div>
+                        <h3 class="font-extrabold text-sm text-slate-900"><i class="fa-solid fa-address-book text-blue-600 mr-1.5"></i>一般職員名簿</h3>
+                        <p class="text-xs text-slate-600 mt-1">一般職員は氏名選択方式です。メールアドレスやパスワードは登録しません。利用停止しても過去の操作履歴は残ります。</p>
+                    </div>
+                    <form id="staff-directory-form" onsubmit="handleStaffDirectoryAdd(event)" class="flex flex-col sm:flex-row gap-2">
+                        <input id="staff-directory-name" type="text" maxlength="80" required placeholder="職員氏名（例：佐藤 健太）" class="flex-1 min-w-0 px-3 py-2.5 rounded-lg border border-slate-300 text-sm">
+                        <button type="submit" class="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold whitespace-nowrap"><i class="fa-solid fa-user-plus mr-1"></i>職員を登録</button>
+                    </form>
+                    <div id="staff-directory-management-list" class="space-y-2">
+                        <p class="text-xs text-slate-500 py-3 text-center">Firestoreの接続・権限設定後に名簿を表示します。</p>
+                    </div>
+                </section>
+
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                     <div>
                         <h2 class="font-extrabold text-base sm:text-lg text-slate-900 flex items-center gap-2">
@@ -3286,6 +3301,121 @@
             showToast('履歴削除完了', '出入庫・監査履歴を削除しました。', 'success');
         }
 
+        function escapeStaffDirectoryHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function renderStaffDirectoryManagement() {
+            const container = document.getElementById('staff-directory-management-list');
+            if (!container) return;
+            if (!staffDirectory.length) {
+                container.innerHTML = '<p class="text-xs text-slate-500 py-3 text-center">職員はまだ登録されていません。</p>';
+                return;
+            }
+            const sorted = [...staffDirectory].sort((a, b) =>
+                String(a.name || '').localeCompare(String(b.name || ''), 'ja')
+            );
+            container.innerHTML = sorted.map(staff => {
+                const id = escapeStaffDirectoryHtml(staff.id || staff.staffId);
+                const name = escapeStaffDirectoryHtml(staff.name);
+                const active = staff.active !== false;
+                return `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-3">
+                        <div class="min-w-0">
+                            <p class="font-bold text-sm text-slate-800">${name}</p>
+                            <p class="font-mono text-[10px] text-slate-500">${id}</p>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${active ? '利用中' : '利用停止'}</span>
+                        </div>
+                        <div class="flex gap-2 justify-end">
+                            <button type="button" onclick="editStaffDirectoryEntry('${id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">氏名変更</button>
+                            <button type="button" onclick="toggleStaffDirectoryActive('${id}')" class="px-3 py-1.5 rounded-lg ${active ? 'bg-amber-50 text-amber-800 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'} text-xs font-bold">${active ? '利用停止' : '利用再開'}</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function handleStaffDirectoryAdd(event) {
+            event.preventDefault();
+            if (!requireAdminPermission('一般職員の登録')) return;
+            if (!firestoreDb || !isCloudMode) {
+                showToast('登録できません', 'Firebaseへの接続が確認できません。', 'warning');
+                return;
+            }
+            const input = document.getElementById('staff-directory-name');
+            const name = (input?.value || '').trim();
+            if (!name) {
+                showToast('入力確認', '職員氏名を入力してください。', 'warning');
+                return;
+            }
+            if (staffDirectory.some(staff => staff.active !== false && String(staff.name || '').trim() === name)) {
+                showToast('登録済みです', '同じ氏名の職員が既に登録されています。', 'warning');
+                return;
+            }
+            const staffId = 'EMS-STF-' + Date.now().toString(36).toUpperCase();
+            try {
+                const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                await fsMod.setDoc(fsMod.doc(firestoreDb, 'staff', staffId), {
+                    staffId,
+                    name,
+                    active: true,
+                    createdAt: fsMod.serverTimestamp(),
+                    updatedAt: fsMod.serverTimestamp()
+                });
+                if (input) input.value = '';
+                showToast('職員を登録しました', name + ' を名簿に追加しました。', 'success');
+            } catch (error) {
+                console.error('Staff registration failed:', error);
+                showToast('職員登録に失敗', 'Firestoreの権限設定が未完了、または通信エラーです。セキュリティルールはまだ変更していません。', 'error');
+            }
+        }
+
+        async function editStaffDirectoryEntry(staffId) {
+            if (!requireAdminPermission('職員氏名の変更')) return;
+            const staff = staffDirectory.find(item => String(item.id || item.staffId) === String(staffId));
+            if (!staff || !firestoreDb) return;
+            const nextName = window.prompt('職員氏名を入力してください。', String(staff.name || ''));
+            if (nextName === null) return;
+            const name = nextName.trim();
+            if (!name) {
+                showToast('変更できません', '氏名を空欄にはできません。', 'warning');
+                return;
+            }
+            try {
+                const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                await fsMod.updateDoc(fsMod.doc(firestoreDb, 'staff', String(staffId)), {
+                    name,
+                    updatedAt: fsMod.serverTimestamp()
+                });
+                showToast('氏名を変更しました', name, 'success');
+            } catch (error) {
+                console.error('Staff update failed:', error);
+                showToast('変更に失敗', 'Firestoreの権限設定または通信状態を確認してください。', 'error');
+            }
+        }
+
+        async function toggleStaffDirectoryActive(staffId) {
+            if (!requireAdminPermission('職員の利用停止・再開')) return;
+            const staff = staffDirectory.find(item => String(item.id || item.staffId) === String(staffId));
+            if (!staff || !firestoreDb) return;
+            const nextActive = staff.active === false;
+            const action = nextActive ? '利用再開' : '利用停止';
+            if (!window.confirm(staff.name + ' さんを' + action + 'しますか？')) return;
+            try {
+                const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                await fsMod.updateDoc(fsMod.doc(firestoreDb, 'staff', String(staffId)), {
+                    active: nextActive,
+                    updatedAt: fsMod.serverTimestamp()
+                });
+                showToast(action + 'しました', staff.name, 'success');
+            } catch (error) {
+                console.error('Staff status update failed:', error);
+                showToast('変更に失敗', 'Firestoreの権限設定または通信状態を確認してください。', 'error');
+            }
+        }
+
         function renderUsers() {
             const tbody = document.getElementById('users-tbody');
             const mobileCards = document.getElementById('users-mobile-cards');
@@ -3866,6 +3996,7 @@
             renderInventory();
             renderHistory();
             renderUsers();
+            renderStaffDirectoryManagement();
         }
 
         const globalHandlers = {
@@ -3892,6 +4023,9 @@
             openQrModal,
             openItemModal,
             renderInventory,
+            handleStaffDirectoryAdd,
+            editStaffDirectoryEntry,
+            toggleStaffDirectoryActive,
             resetHistoryFilters,
             clearHistoryLogs,
             exportHistoryCSV,
