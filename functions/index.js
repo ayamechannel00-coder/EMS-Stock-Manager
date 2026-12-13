@@ -6,7 +6,7 @@ const crypto = require("node:crypto");
 initializeApp();
 const db = getFirestore();
 const REGION = "asia-northeast1";
-const APP_URL = "https://ayamechannel00-coder.github.io/EMS-Stock-Manager/";
+const APP_URL = "https://raw.githack.com/ayamechannel00-coder/EMS-Stock-Manager/rebuild/role-device-architecture/index.html";
 const TOKEN_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 function requireSignedIn(request) {
