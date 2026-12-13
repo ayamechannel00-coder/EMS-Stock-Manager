@@ -1018,12 +1018,12 @@
         };
 
         const DEFAULT_SERVER_CONFIG = {
-            apiKey: 'AIzaSyDefaultEmsServerKey_2026',
+            apiKey: 'AIzaSyBOv-EpeeroGENyZd6zPtgNFHYT6XOf2M8',
             authDomain: 'ems-stock-manager.firebaseapp.com',
             projectId: 'ems-stock-manager',
-            storageBucket: 'ems-stock-manager.appspot.com',
-            messagingSenderId: '100000000000',
-            appId: '1:100000000000:web:emsstockmanager'
+            storageBucket: 'ems-stock-manager.firebasestorage.app',
+            messagingSenderId: '213748945647',
+            appId: '1:213748945647:web:41811ef1530883337d411a'
         };
 
         let currentUser = null;
@@ -1274,7 +1274,8 @@
             if (savedCfg) {
                 try {
                     const parsed = JSON.parse(savedCfg);
-                    if (parsed && parsed.apiKey && parsed.projectId) {
+                    if (parsed && parsed.apiKey && parsed.projectId &&
+                        parsed.apiKey !== 'AIzaSyDefaultEmsServerKey_2026') {
                         return parsed;
                     }
                 } catch (e) {}
