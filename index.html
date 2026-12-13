@@ -138,11 +138,12 @@
                         <i class="fa-solid fa-qrcode"></i>
                     </div>
                     <h2 class="font-extrabold text-lg text-slate-900">新しい端末を登録</h2>
-                    <p class="text-sm text-slate-600 mt-2 flex-1">管理者が発行した一度限りの登録QRコードを読み取り、この端末を登録します。</p>
-                    <div class="mt-5 px-3 py-3 rounded-lg bg-emerald-50 border border-emerald-100 text-xs text-emerald-900 space-y-1">
-                        <p class="font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>端末認証の準備</p>
+                    <p class="text-sm text-slate-600 mt-2 flex-1">共通QRコードを読み取り、端末ごとのIDと名称を入力して登録申請します。管理者の承認後に利用できます。</p>
+                    <button type="button" onclick="openTerminalRegistrationPanel()" class="mt-4 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">端末登録画面を開く</button>
+                    <div class="mt-4 px-3 py-3 rounded-lg bg-emerald-50 border border-emerald-100 text-xs text-emerald-900 space-y-1">
+                        <p class="font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>端末認証状態</p>
                         <p id="terminal-auth-status" role="status" class="text-emerald-800">Firebase接続後に、この端末専用の認証状態を確認します。</p>
-                        <p class="text-[11px] text-emerald-800">※ 匿名認証は端末を識別する準備です。管理者発行QRによる正式登録が完了するまでは、利用許可を意味しません。</p>
+                        <p class="text-[11px] text-emerald-800">※ 登録申請後、管理者が承認するまで在庫データは利用できません。</p>
                     </div>
                 </section>
             </div>
@@ -186,6 +187,28 @@
                 <input id="staff-selection-search" type="search" oninput="renderStaffSelectionList()" placeholder="氏名で検索" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-blue-300">
                 <div id="staff-selection-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                 <p id="staff-selection-empty" class="hidden text-center text-sm text-slate-500 py-6">選択できる職員が登録されていません。管理者による職員登録が必要です。</p>
+            </section>
+
+            <section id="terminal-registration-panel" class="hidden mt-5 bg-white rounded-2xl p-5 sm:p-6 shadow-xl border border-emerald-200">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="font-extrabold text-lg text-slate-900">端末登録申請</h2>
+                        <p class="text-xs text-slate-500 mt-1">この端末専用のIDと名称を登録します。</p>
+                    </div>
+                    <button type="button" onclick="closeTerminalRegistrationPanel()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">戻る</button>
+                </div>
+                <form id="terminal-registration-form" onsubmit="submitTerminalRegistration(event)" class="space-y-3">
+                    <div>
+                        <label for="terminal-registration-id" class="block text-xs font-bold text-slate-700 mb-1">端末ID（半角英数字・ハイフン・_）</label>
+                        <input id="terminal-registration-id" required minlength="3" maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" placeholder="例：EMS-TERMINAL-002">
+                    </div>
+                    <div>
+                        <label for="terminal-registration-name" class="block text-xs font-bold text-slate-700 mb-1">端末名称</label>
+                        <input id="terminal-registration-name" required maxlength="60" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" placeholder="例：救急車2号車">
+                    </div>
+                    <button id="terminal-registration-submit" type="submit" class="w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">管理者へ登録申請</button>
+                    <p id="terminal-registration-message" class="text-xs text-slate-600" role="status">Firebaseの匿名認証が完了すると申請できます。</p>
+                </form>
             </section>
 
             <p class="text-center text-xs text-slate-400 mt-6">
@@ -378,6 +401,30 @@
                     </button>
                 </div>
             </div>
+
+            <section id="terminal-management-panel" class="admin-only hidden bg-white rounded-2xl border border-emerald-200 p-4 sm:p-5 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-extrabold text-base text-slate-900"><i class="fa-solid fa-laptop-medical text-emerald-700 mr-2"></i>端末登録・承認管理</h2>
+                        <p class="text-xs text-slate-500 mt-1">共通QRコードを掲示し、申請された端末を管理者が承認します。</p>
+                    </div>
+                    <button type="button" onclick="refreshTerminalRequests()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-rotate mr-1"></i>申請を更新</button>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-4 items-start">
+                    <div class="shrink-0 text-center">
+                        <div id="terminal-common-qr" class="inline-block bg-white p-2 border border-slate-200 rounded-xl min-w-[220px] min-h-[220px]"></div>
+                        <p class="text-xs font-bold text-slate-700 mt-2">全端末共通の登録QRコード</p>
+                        <p class="text-[11px] text-slate-500 mt-1">読み取り後、端末ID・名称を入力</p>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold text-slate-700 mb-2">登録待ち端末</p>
+                        <div id="terminal-request-list" class="space-y-2">
+                            <p class="text-xs text-slate-500">「申請を更新」を押して確認してください。</p>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-500">※ QRコードは登録画面への共通入口です。端末を識別するのは各端末のFirebase匿名認証IDです。承認操作は管理者のみ可能です。</p>
+            </section>
 
             <!-- KPIサマリーカード -->
             <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -1391,6 +1438,13 @@
                     updateTerminalAuthStatus('管理者アカウントで認証済みです。', firebaseAuthInstance.currentUser.uid);
                 }
 
+                // 匿名認証端末の登録状態を確認。承認前のデータアクセスはFirestore Rulesでも拒否する。
+                if (firebaseAuthInstance.currentUser?.isAnonymous) {
+                    await checkCurrentTerminalStatus();
+                    if (window.location.hash === '#register-terminal') openTerminalRegistrationPanel();
+                }
+                if (typeof QRCode !== 'undefined') generateCommonTerminalQr();
+
                 const invCol = fsMod.collection(firestoreDb, 'inventory');
                 // 起動時にローカル在庫をFirestoreへ自動投入しない。
                 // データ移行は内容確認と明示的な承認を経て別工程で実施する。
@@ -1451,6 +1505,213 @@
                 setTimeout(() => {
                     startFirebaseConnection(configObj, true);
                 }, 15000);
+            }
+        }
+
+        function openTerminalRegistrationPanel() {
+            const grid = document.querySelector('#login-screen .grid');
+            document.getElementById('admin-login-panel')?.classList.add('hidden');
+            document.getElementById('staff-selection-panel')?.classList.add('hidden');
+            if (grid) grid.classList.add('hidden');
+            document.getElementById('terminal-registration-panel')?.classList.remove('hidden');
+            checkCurrentTerminalStatus();
+        }
+
+        function closeTerminalRegistrationPanel() {
+            document.getElementById('terminal-registration-panel')?.classList.add('hidden');
+            document.querySelector('#login-screen .grid')?.classList.remove('hidden');
+            if (window.location.hash === '#register-terminal') {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+        }
+
+        async function checkCurrentTerminalStatus() {
+            const message = document.getElementById('terminal-registration-message');
+            if (!firebaseAuthInstance?.currentUser || !firebaseAuthInstance.currentUser.isAnonymous || !firestoreDb) {
+                if (message) message.textContent = '端末の匿名認証がまだ完了していません。ページを再読み込みしてください。';
+                return;
+            }
+            try {
+                const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                const uid = firebaseAuthInstance.currentUser.uid;
+                const terminalSnap = await fs.getDoc(fs.doc(firestoreDb, 'terminals', uid));
+                if (terminalSnap.exists() && terminalSnap.data().active === true) {
+                    const terminal = terminalSnap.data();
+                    updateTerminalAuthStatus('この端末は承認済みです。', uid);
+                    if (message) message.textContent = '承認済み端末：「' + String(terminal.name || '') + '」です。';
+                    const submit = document.getElementById('terminal-registration-submit');
+                    if (submit) submit.disabled = true;
+                    return;
+                }
+                const requestSnap = await fs.getDoc(fs.doc(firestoreDb, 'terminalRequests', uid));
+                if (requestSnap.exists() && requestSnap.data().status === 'pending') {
+                    updateTerminalAuthStatus('管理者の承認待ちです。', uid);
+                    if (message) message.textContent = '登録申請を受け付けています。管理者の承認をお待ちください。';
+                    const submit = document.getElementById('terminal-registration-submit');
+                    if (submit) submit.disabled = true;
+                } else {
+                    updateTerminalAuthStatus('端末の登録申請が必要です。', uid);
+                    if (message) message.textContent = '端末IDと名称を入力し、管理者へ申請してください。';
+                    const submit = document.getElementById('terminal-registration-submit');
+                    if (submit) submit.disabled = false;
+                }
+            } catch (error) {
+                console.error('Terminal status check failed:', error);
+                if (message) message.textContent = '端末状態を確認できません。Firestoreセキュリティルールの設定が必要です。';
+            }
+        }
+
+        async function submitTerminalRegistration(event) {
+            event.preventDefault();
+            const user = firebaseAuthInstance?.currentUser;
+            const terminalId = document.getElementById('terminal-registration-id')?.value.trim();
+            const terminalName = document.getElementById('terminal-registration-name')?.value.trim();
+            const message = document.getElementById('terminal-registration-message');
+            const button = document.getElementById('terminal-registration-submit');
+            if (!user || !user.isAnonymous || !firestoreDb) {
+                if (message) message.textContent = '端末の匿名認証ができていません。ページを再読み込みしてください。';
+                return;
+            }
+            if (!/^[A-Za-z0-9_-]{3,40}$/.test(terminalId || '') || !terminalName || terminalName.length > 60) {
+                if (message) message.textContent = '端末IDまたは端末名称を確認してください。';
+                return;
+            }
+            if (button) { button.disabled = true; button.textContent = '申請中...'; }
+            try {
+                const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                const terminalRef = fs.doc(firestoreDb, 'terminals', user.uid);
+                const terminalSnap = await fs.getDoc(terminalRef);
+                if (terminalSnap.exists() && terminalSnap.data().active === true) {
+                    if (message) message.textContent = 'この端末は既に承認されています。';
+                    return;
+                }
+                const requestRef = fs.doc(firestoreDb, 'terminalRequests', user.uid);
+                const requestSnap = await fs.getDoc(requestRef);
+                if (requestSnap.exists()) {
+                    if (message) message.textContent = 'この端末の申請は既に登録されています。管理者へ確認してください。';
+                    return;
+                }
+                await fs.setDoc(requestRef, {
+                    uid: user.uid,
+                    terminalId,
+                    name: terminalName,
+                    status: 'pending',
+                    createdAt: fs.serverTimestamp()
+                });
+                updateTerminalAuthStatus('管理者の承認待ちです。', user.uid);
+                if (message) message.textContent = '申請を送信しました。管理者の承認後に利用できます。';
+                document.getElementById('terminal-registration-form')?.reset();
+            } catch (error) {
+                console.error('Terminal registration request failed:', error);
+                if (message) message.textContent = '申請できませんでした。Firestoreセキュリティルールが未設定、または通信エラーの可能性があります。';
+            } finally {
+                if (button) { button.disabled = false; button.textContent = '管理者へ登録申請'; }
+                await checkCurrentTerminalStatus();
+            }
+        }
+
+        function generateCommonTerminalQr() {
+            const target = document.getElementById('terminal-common-qr');
+            if (!target || typeof QRCode === 'undefined') return;
+            target.innerHTML = '';
+            const url = window.location.origin + window.location.pathname + window.location.search + '#register-terminal';
+            new QRCode(target, { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+        }
+
+        async function refreshTerminalRequests() {
+            const list = document.getElementById('terminal-request-list');
+            if (!list) return;
+            if (!currentUser || !['admin', 'systemAdmin'].includes(String(currentUser.role || ''))) {
+                list.textContent = '管理者権限が必要です。';
+                return;
+            }
+            list.textContent = '読み込み中...';
+            try {
+                const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                const pendingQuery = fs.query(fs.collection(firestoreDb, 'terminalRequests'), fs.where('status', '==', 'pending'));
+                const result = await fs.getDocs(pendingQuery);
+                list.innerHTML = '';
+                if (result.empty) {
+                    list.textContent = '現在、承認待ちの端末はありません。';
+                    return;
+                }
+                result.forEach((snap) => {
+                    const data = snap.data();
+                    const row = document.createElement('div');
+                    row.className = 'border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2';
+                    const detail = document.createElement('div');
+                    detail.className = 'min-w-0';
+                    const title = document.createElement('p');
+                    title.className = 'text-sm font-bold text-slate-800';
+                    title.textContent = String(data.name || '名称未設定') + '（' + String(data.terminalId || '') + '）';
+                    const sub = document.createElement('p');
+                    sub.className = 'text-[11px] text-slate-500 break-all';
+                    sub.textContent = '認証ID：' + snap.id;
+                    detail.append(title, sub);
+                    const actions = document.createElement('div');
+                    actions.className = 'flex gap-2';
+                    const approve = document.createElement('button');
+                    approve.type = 'button';
+                    approve.className = 'px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold';
+                    approve.textContent = '承認';
+                    approve.addEventListener('click', () => approveTerminalRequest(snap.id));
+                    const reject = document.createElement('button');
+                    reject.type = 'button';
+                    reject.className = 'px-3 py-2 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold';
+                    reject.textContent = '却下';
+                    reject.addEventListener('click', () => rejectTerminalRequest(snap.id));
+                    actions.append(approve, reject);
+                    row.append(detail, actions);
+                    list.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Terminal request list failed:', error);
+                list.textContent = '申請を読み込めません。Firestoreセキュリティルールの設定を確認してください。';
+            }
+        }
+
+        async function approveTerminalRequest(uid) {
+            if (!currentUser || !['admin', 'systemAdmin'].includes(String(currentUser.role || ''))) return;
+            try {
+                const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                const requestRef = fs.doc(firestoreDb, 'terminalRequests', uid);
+                const requestSnap = await fs.getDoc(requestRef);
+                if (!requestSnap.exists() || requestSnap.data().status !== 'pending') {
+                    showToast('申請が見つかりません', '一覧を更新してから再度お試しください。', 'warning');
+                    return;
+                }
+                const data = requestSnap.data();
+                const batch = fs.writeBatch(firestoreDb);
+                batch.set(fs.doc(firestoreDb, 'terminals', uid), {
+                    uid,
+                    terminalId: data.terminalId,
+                    name: data.name,
+                    active: true,
+                    createdAt: data.createdAt || fs.serverTimestamp(),
+                    approvedAt: fs.serverTimestamp(),
+                    approvedBy: firebaseAuthInstance.currentUser.uid
+                });
+                batch.delete(requestRef);
+                await batch.commit();
+                showToast('端末を承認しました', String(data.name || data.terminalId) + ' が利用可能になりました。', 'success');
+                await refreshTerminalRequests();
+            } catch (error) {
+                console.error('Terminal approval failed:', error);
+                showToast('承認できません', 'Firestoreセキュリティルールまたは通信状態を確認してください。', 'error');
+            }
+        }
+
+        async function rejectTerminalRequest(uid) {
+            if (!currentUser || !['admin', 'systemAdmin'].includes(String(currentUser.role || ''))) return;
+            if (!confirm('この端末の登録申請を却下しますか？')) return;
+            try {
+                const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                await fs.deleteDoc(fs.doc(firestoreDb, 'terminalRequests', uid));
+                showToast('申請を却下しました', '端末側で再度登録申請できます。', 'success');
+                await refreshTerminalRequests();
+            } catch (error) {
+                console.error('Terminal rejection failed:', error);
+                showToast('却下できません', 'Firestoreセキュリティルールまたは通信状態を確認してください。', 'error');
             }
         }
 
