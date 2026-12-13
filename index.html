@@ -1689,6 +1689,12 @@
             showToast('利用開始', `${selected.name} さんとして利用を開始しました。`, 'success');
         }
 
+        // HTMLのonclick属性から確実に呼び出せるよう、操作関数をwindowへ明示的に公開
+        window.openStaffSelectionScreen = openStaffSelectionScreen;
+        window.closeStaffSelectionScreen = closeStaffSelectionScreen;
+        window.renderStaffSelectionList = renderStaffSelectionList;
+        window.selectStaffForUse = selectStaffForUse;
+
         function loginUser(user) {
             const role = normalizeRole(user.role);
             currentUser = { ...user, role, baseRole: role };
