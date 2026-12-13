@@ -98,9 +98,67 @@
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
     <!-- ==========================================
+         新しい認証・端末選択画面（UI先行実装）
+         認証処理は次工程でFirebaseと接続する
+    =========================================== -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-red-950">
+        <div class="w-full max-w-4xl">
+            <div class="text-center text-white mb-8">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-2xl bg-black border border-white/20 p-2 shadow-xl flex items-center justify-center">
+                    <img src="./EMS.png" alt="EMS Stock Manager" class="w-full h-full object-contain">
+                </div>
+                <p class="text-xs font-bold tracking-[0.2em] text-red-200">EMERGENCY MEDICAL SERVICE</p>
+                <h1 class="text-2xl sm:text-3xl font-extrabold mt-2">EMS Stock Manager</h1>
+                <p class="text-sm text-slate-300 mt-2">救急資機材 在庫管理システム</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <section class="bg-white rounded-2xl p-5 shadow-xl border border-slate-200 flex flex-col">
+                    <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl mb-4">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <h2 class="font-extrabold text-lg text-slate-900">一般職員</h2>
+                    <p class="text-sm text-slate-600 mt-2 flex-1">登録済みの職員一覧から、自分の氏名を選択して利用します。個人パスワードは不要です。</p>
+                    <div class="mt-5 px-3 py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-bold text-center">
+                        次工程で職員一覧と接続
+                    </div>
+                </section>
+
+                <section class="bg-white rounded-2xl p-5 shadow-xl border border-red-200 flex flex-col">
+                    <div class="w-12 h-12 rounded-xl bg-red-100 text-red-700 flex items-center justify-center text-xl mb-4">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <h2 class="font-extrabold text-lg text-slate-900">管理者ログイン</h2>
+                    <p class="text-sm text-slate-600 mt-2 flex-1">システム管理者・在庫管理者専用のログイン入口です。Firebase Authenticationで認証します。</p>
+                    <div class="mt-5 px-3 py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-bold text-center">
+                        次工程でFirebase認証と接続
+                    </div>
+                </section>
+
+                <section class="bg-white rounded-2xl p-5 shadow-xl border border-emerald-200 flex flex-col">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl mb-4">
+                        <i class="fa-solid fa-qrcode"></i>
+                    </div>
+                    <h2 class="font-extrabold text-lg text-slate-900">新しい端末を登録</h2>
+                    <p class="text-sm text-slate-600 mt-2 flex-1">管理者が発行した一度限りの登録QRコードを読み取り、この端末を登録します。</p>
+                    <div class="mt-5 px-3 py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-bold text-center">
+                        次工程で端末登録機能を追加
+                    </div>
+                </section>
+            </div>
+
+            <p class="text-center text-xs text-slate-400 mt-6">
+                この画面は再構築中の試験版です。認証機能は段階的に接続します。
+            </p>
+        </div>
+    </div>
+
+    <!-- 旧認証画面：移行完了まで内部互換性のため保持（画面には表示しない） -->
+    <div class="hidden" aria-hidden="true">
+    <!-- ==========================================
          ログイン / 新規隊員登録画面
     =========================================== -->
-    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-red-950">
+    <div id="legacy-login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-red-950">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-r from-red-700 to-red-600 p-6 text-center text-white">
                 <button type="button" id="login-secret-admin-icon-btn" onclick="handleSecretAdminIconTripleTap(event)"
@@ -160,6 +218,9 @@
                 </div>
             </div>
         </div>
+    </div>
+
+
     </div>
 
     <!-- ==========================================
