@@ -113,16 +113,14 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <section class="bg-white rounded-2xl p-5 shadow-xl border border-slate-200 flex flex-col">
+                <button type="button" onclick="openStaffSelectionScreen()" class="text-left bg-white rounded-2xl p-5 shadow-xl border border-slate-200 hover:border-blue-400 hover:shadow-2xl transition-all flex flex-col focus:outline-none focus:ring-4 focus:ring-blue-200">
                     <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl mb-4">
                         <i class="fa-solid fa-users"></i>
                     </div>
                     <h2 class="font-extrabold text-lg text-slate-900">一般職員</h2>
                     <p class="text-sm text-slate-600 mt-2 flex-1">登録済みの職員一覧から、自分の氏名を選択して利用します。個人パスワードは不要です。</p>
-                    <div class="mt-5 px-3 py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-bold text-center">
-                        次工程で職員一覧と接続
-                    </div>
-                </section>
+                    <span class="mt-5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold text-center">職員を選択して開始</span>
+                </button>
 
                 <section class="bg-white rounded-2xl p-5 shadow-xl border border-red-200 flex flex-col">
                     <div class="w-12 h-12 rounded-xl bg-red-100 text-red-700 flex items-center justify-center text-xl mb-4">
@@ -146,6 +144,21 @@
                     </div>
                 </section>
             </div>
+
+            <section id="staff-selection-panel" class="hidden mt-5 bg-white rounded-2xl p-5 sm:p-6 shadow-xl border border-slate-200">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="font-extrabold text-lg text-slate-900">操作する職員を選択</h2>
+                        <p class="text-xs text-slate-500 mt-1">自分の氏名を選んでください。個人パスワードは不要です。</p>
+                    </div>
+                    <button type="button" onclick="closeStaffSelectionScreen()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap">
+                        <i class="fa-solid fa-arrow-left mr-1"></i>戻る
+                    </button>
+                </div>
+                <input id="staff-selection-search" type="search" oninput="renderStaffSelectionList()" placeholder="氏名で検索" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                <div id="staff-selection-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                <p id="staff-selection-empty" class="hidden text-center text-sm text-slate-500 py-6">選択できる職員が登録されていません。管理者による職員登録が必要です。</p>
+            </section>
 
             <p class="text-center text-xs text-slate-400 mt-6">
                 この画面は再構築中の試験版です。認証機能は段階的に接続します。
@@ -968,6 +981,7 @@
 
     <script>
         const HANDLER_NAMES = [
+            'openStaffSelectionScreen', 'closeStaffSelectionScreen', 'renderStaffSelectionList', 'selectStaffForUse',
             'switchAuthTab', 'handleAuthSubmit', 'switchRole',
             'openQuickStockAdjustPicker', 'switchOperator', 'openOperatorSwitchModal',
             'logout', 'switchView', 'filterByAlert', 'adjustScanQty',
@@ -1615,6 +1629,64 @@
                 setDeviceLockedAccount(existing);
                 loginUser(existing);
             }
+        }
+
+        function getSelectableStaffUsers() {
+            return users
+                .filter(user => user && user.active !== false)
+                .filter(user => user.accountType !== 'terminal')
+                .filter(user => normalizeRole(user.role) === 'user')
+                .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ja'));
+        }
+
+        function openStaffSelectionScreen() {
+            const grid = document.querySelector('#login-screen .grid');
+            const panel = document.getElementById('staff-selection-panel');
+            if (grid) grid.classList.add('hidden');
+            if (panel) panel.classList.remove('hidden');
+            const search = document.getElementById('staff-selection-search');
+            if (search) search.value = '';
+            renderStaffSelectionList();
+            setTimeout(() => search?.focus(), 0);
+        }
+
+        function closeStaffSelectionScreen() {
+            const grid = document.querySelector('#login-screen .grid');
+            const panel = document.getElementById('staff-selection-panel');
+            if (panel) panel.classList.add('hidden');
+            if (grid) grid.classList.remove('hidden');
+        }
+
+        function renderStaffSelectionList() {
+            const list = document.getElementById('staff-selection-list');
+            const empty = document.getElementById('staff-selection-empty');
+            if (!list || !empty) return;
+            const keyword = (document.getElementById('staff-selection-search')?.value || '').trim().toLocaleLowerCase('ja');
+            const staffList = getSelectableStaffUsers().filter(user =>
+                !keyword || String(user.name || '').toLocaleLowerCase('ja').includes(keyword)
+            );
+            list.innerHTML = staffList.map(user => {
+                const safeId = String(user.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                return `<button type="button" onclick="selectStaffForUse('${safeId}')" class="w-full p-4 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-left transition-colors flex items-center justify-between gap-3">
+                    <span class="font-bold text-slate-800">${String(user.name || '氏名未設定').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</span>
+                    <i class="fa-solid fa-chevron-right text-slate-400"></i>
+                </button>`;
+            }).join('');
+            empty.classList.toggle('hidden', staffList.length > 0);
+        }
+
+        function selectStaffForUse(userId) {
+            const selected = getSelectableStaffUsers().find(user => String(user.id) === String(userId));
+            if (!selected) {
+                showToast('職員選択エラー', '選択した職員が見つからないか、利用停止されています。', 'error');
+                renderStaffSelectionList();
+                return;
+            }
+            loginUser({ ...selected, role: 'user' });
+            // 一般職員は氏名選択方式のため、旧方式の端末固定情報は残さない。
+            localStorage.removeItem(STORAGE_KEYS.DEVICE_LOGIN_LOCK);
+            localStorage.removeItem(STORAGE_KEYS.SESSION_USER);
+            showToast('利用開始', `${selected.name} さんとして利用を開始しました。`, 'success');
         }
 
         function loginUser(user) {
