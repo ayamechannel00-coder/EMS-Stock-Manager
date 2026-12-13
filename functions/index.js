@@ -46,7 +46,8 @@ exports.issueTerminalEnrollmentToken = onCall({ region: REGION }, async (request
 
   return {
     token,
-    enrollmentUrl: APP_URL + "?enroll=" + encodeURIComponent(token),
+    tokenHash,
+    enrollmentUrl: APP_URL + "#enroll=" + encodeURIComponent(token),
     expiresAt: expiresAt.toDate().toISOString()
   };
 });
