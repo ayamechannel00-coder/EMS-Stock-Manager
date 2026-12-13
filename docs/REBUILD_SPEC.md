@@ -60,13 +60,15 @@
 - テスト後にユーザーの確認を得てからmainへ反映する。
 
 
-## 一回限りの端末登録QR（Cloud Functions）
-- 管理者だけがCallable Functionで登録トークンを発行できる。
-- トークンは暗号学的乱数32バイトで生成し、FirestoreにはSHA-256ハッシュだけを保存する。
-- 有効期限は発行から24時間。使用済み・取消済み・期限切れトークンは拒否する。
-- 登録時は匿名認証済みUIDを確認し、Firestore transaction内でトークン確認、端末作成、トークン使用済み更新を一体化する。同時利用でも成功する端末は1台だけ。
-- 未使用トークンは管理者が取消可能。
-- Cloud FunctionsはAdmin SDKで処理するため、Firestore Security Rulesを迂回する。Callable Function側で管理者権限と匿名認証を必ず検証する。
-- Functionsの配置先はasia-northeast1、Node.js 20。
-- GitHub Pagesの画面連携、Firestore Security Rulesの端末アクセス制御、実環境へのFunctionsデプロイは別工程。デプロイ前にFirebaseの課金プラン（Blaze）と請求先設定が必要になる場合があるため、ユーザー確認なしに変更・デプロイしない。
-- 現段階ではFunctionsソースを追加しただけで、デプロイも画面連携も未完了。登録QRはまだ発行・使用できない。
+## 無料プランでの共通QR端末登録（管理者承認方式）
+- Firebase Spark（無料プラン）を維持し、Cloud FunctionsやBlazeプランを前提としない。
+- 共通QRコードはアプリの端末登録画面を開くURLを示す。QR自体に秘密の登録トークンや端末固有情報は含めない。
+- 各端末はFirebase Anonymous Authenticationで固有UIDを取得し、端末ID・端末名称を入力して terminalRequests/{uid} に登録申請する。
+- 申請状態は pending とし、申請端末は自分の申請と自分の端末登録状態だけを読み取れる。
+- 管理者は管理画面から申請一覧を確認し、承認時に terminals/{uid} を作成し、申請ドキュメントを削除する。承認処理はFirestore batchで実施する。
+- 管理者は申請を却下できる。却下時は申請ドキュメントを削除し、端末側から再申請できるようにする。
+- Firestore Security Rulesで、匿名認証端末による自分自身の申請作成、管理者による申請一覧閲覧・承認・却下、端末本人による自分の承認状態確認を制限する。
+- 端末ID・名称は識別用の入力値であり、本人確認情報ではない。共通QRコードを知る人は申請画面へ到達できるため、管理者承認を必須とする。
+- 端末登録画面と管理者承認UIは開発ブランチに実装済み。Firestore Rulesは現在deny-allのままであり、ルール設計・検証・公開は未実施。Rulesを公開するまで申請・承認操作は成功しない。
+- 端末の匿名認証IDはブラウザのサイトデータ削除や別ブラウザ利用で変わる可能性があるため、その場合は再登録が必要。
+- 本番ブランチmain、公開中アプリ、既存Firestoreデータ、Firebase Authenticationアカウント、Firestore Rulesはユーザーの明示承認なしに変更しない。
