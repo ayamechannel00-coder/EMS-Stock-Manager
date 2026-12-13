@@ -1,0 +1,65 @@
+# EMS Stock Manager - 端末登録関連 Firestore Rules（統合前の設計案）
+#
+# 注意：
+# このファイルは端末登録コレクション用のルール案です。
+# 既存アプリの inventory / audit_logs / staff 等の権限設計を含まないため、
+# この内容だけをFirebase Consoleへそのまま公開しないでください。
+# 現在のFirestore Rules（全拒否）は変更しません。
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAnonymousTerminal() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'systemAdmin'];
+    }
+
+    match /terminalRequests/{uid} {
+      // 端末は自分自身の申請だけを作成・確認できる。
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      // 管理者の承認待ち一覧表示（list）は管理者のみ。
+      allow list: if isAdmin();
+
+      allow create: if isAnonymousTerminal()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasAll(['uid', 'terminalId', 'name', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'terminalId', 'name', 'status', 'createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.terminalId is string
+        && request.resource.data.terminalId.matches('^[A-Za-z0-9_-]{3,40}$')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+
+      // 承認・却下・削除は管理者だけ。
+      allow update, delete: if isAdmin();
+    }
+
+    match /terminals/{uid} {
+      // 端末は自分の承認状態だけを確認できる。管理者は一覧管理できる。
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      // 承認・変更・利用停止は管理者だけ。
+      allow create, update, delete: if isAdmin();
+    }
+
+    // その他のコレクションは、この設計案では引き続き拒否する。
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
