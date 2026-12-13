@@ -1271,6 +1271,8 @@
 
         let loadedData = loadStateFromStorage();
         let users = loadedData.users;
+        // 一般職員名簿は管理者アカウント(users)と分離してFirestoreのstaffから取得する。
+        let staffDirectory = [];
         let inventory = loadedData.inventory;
         let historyLogs = loadedData.historyLogs;
 
@@ -1341,10 +1343,8 @@
                 firebaseAuthInstance = authMod.getAuth(firebaseAppInstance);
 
                 const invCol = fsMod.collection(firestoreDb, 'inventory');
-                const snapCheck = await fsMod.getDocs(invCol);
-                if (snapCheck.empty && inventory.length > 0) {
-                    await syncAllToFirestore();
-                }
+                // 起動時にローカル在庫をFirestoreへ自動投入しない。
+                // データ移行は内容確認と明示的な承認を経て別工程で実施する。
 
                 const unsubInv = fsMod.onSnapshot(invCol, (snapshot) => {
                     const cloudInv = [];
@@ -1372,21 +1372,22 @@
                     updateServerStatusUI(configObj.projectId, true);
                 });
 
-                const usersCol = fsMod.collection(firestoreDb, 'users');
-                const unsubUsers = fsMod.onSnapshot(usersCol, (snapshot) => {
-                    if (!snapshot.empty) {
-                        const cloudUsers = [];
-                        snapshot.forEach(doc => cloudUsers.push({ id: doc.id, ...doc.data() }));
-                        users = enforceSingleAdminRule(cloudUsers);
-                        refreshRegisterRoleOptions();
-                        renderSharedOperatorBar();
-                        renderUsers();
-                    }
+                // 一般職員名簿だけをstaffコレクションから取得する。
+                // usersコレクション全件の購読は行わず、管理者のメール等を端末へ配信しない。
+                const staffCol = fsMod.collection(firestoreDb, 'staff');
+                const unsubStaff = fsMod.onSnapshot(staffCol, (snapshot) => {
+                    const cloudStaff = [];
+                    snapshot.forEach(doc => cloudStaff.push({ id: doc.id, ...doc.data() }));
+                    staffDirectory = cloudStaff;
+                    renderStaffSelectionList();
                 }, () => {
+                    // Firestoreルール未設定・権限不足時は名簿を表示せず、管理者情報も取得しない。
+                    staffDirectory = [];
+                    renderStaffSelectionList();
                     updateServerStatusUI(configObj.projectId, true);
                 });
 
-                firestoreUnsubscribers.push(unsubInv, unsubLogs, unsubUsers);
+                firestoreUnsubscribers.push(unsubInv, unsubLogs, unsubStaff);
                 isCloudMode = true;
                 updateServerStatusUI(configObj.projectId, true);
                 if (!silent) {
@@ -1664,10 +1665,15 @@
         }
 
         function getSelectableStaffUsers() {
-            return users
-                .filter(user => user && user.active !== false)
-                .filter(user => user.accountType !== 'terminal')
-                .filter(user => normalizeRole(user.role) === 'user')
+            return staffDirectory
+                .filter(staff => staff && staff.active !== false)
+                .map(staff => ({
+                    ...staff,
+                    id: String(staff.id || staff.staffId || ''),
+                    role: 'user',
+                    accountType: 'staff'
+                }))
+                .filter(staff => staff.id && staff.name)
                 .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ja'));
         }
 
