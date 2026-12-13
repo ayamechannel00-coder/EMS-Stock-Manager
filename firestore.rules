@@ -65,11 +65,14 @@ service cloud.firestore {
 
     // 在庫・出入庫履歴：管理者または承認済み端末だけが利用できる。
     match /inventory/{documentId} {
-      allow read, write: if canUseAppData();
+      allow read, create, update: if canUseAppData();
+      allow delete: if isAdmin();
     }
 
     match /audit_logs/{documentId} {
-      allow read, write: if canUseAppData();
+      allow read, create, update: if canUseAppData();
+      // 監査履歴の削除は管理者だけに限定する。
+      allow delete: if isAdmin();
     }
 
     // 職員名簿：閲覧は管理者・承認済み端末、追加・変更は管理者のみ。
