@@ -1398,25 +1398,111 @@
             status.textContent = safeUid ? safeMessage + ' 端末認証ID: ' + safeUid : safeMessage;
         }
 
+        function stopFirestoreDataSubscriptions() {
+            firestoreUnsubscribers.forEach(unsub => {
+                try { unsub(); } catch (e) {}
+            });
+            firestoreUnsubscribers = [];
+        }
+
+        async function startFirestoreDataSubscriptions(configObj = resolveServerConfig()) {
+            if (!firestoreDb || !firebaseAuthInstance?.currentUser) return false;
+
+            const authUser = firebaseAuthInstance.currentUser;
+            const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+
+            // 認証状態に応じて、Firestore Rules上の利用資格を先に確認する。
+            let allowed = false;
+            if (authUser.isAnonymous) {
+                const terminalSnap = await fsMod.getDoc(fsMod.doc(firestoreDb, 'terminals', authUser.uid));
+                allowed = terminalSnap.exists()
+                    && terminalSnap.data().active === true
+                    && terminalSnap.data().uid === authUser.uid;
+            } else {
+                const profileSnap = await fsMod.getDoc(fsMod.doc(firestoreDb, 'users', authUser.uid));
+                if (profileSnap.exists()) {
+                    const profile = profileSnap.data();
+                    allowed = profile.active === true
+                        && ['admin', 'systemAdmin'].includes(String(profile.role || '').toLowerCase());
+                }
+            }
+
+            // 未承認端末や管理者権限のないアカウントでは購読を開始しない。
+            if (!allowed) {
+                stopFirestoreDataSubscriptions();
+                inventory = [];
+                historyLogs = [];
+                staffDirectory = [];
+                refreshAllViews();
+                renderStaffSelectionList();
+                return false;
+            }
+
+            stopFirestoreDataSubscriptions();
+
+            const invCol = fsMod.collection(firestoreDb, 'inventory');
+            // 起動時にローカル在庫をFirestoreへ自動投入しない。
+            // データ移行は内容確認と明示的な承認を経て別工程で実施する。
+            const unsubInv = fsMod.onSnapshot(invCol, (snapshot) => {
+                const cloudInv = [];
+                snapshot.forEach(doc => cloudInv.push({ id: doc.id, ...doc.data() }));
+                inventory = cloudInv;
+                refreshAllViews();
+            }, (error) => {
+                console.error('Inventory subscription failed:', error);
+                updateServerStatusUI(configObj.projectId, true);
+            });
+
+            const logsCol = fsMod.collection(firestoreDb, 'audit_logs');
+            const unsubLogs = fsMod.onSnapshot(logsCol, (snapshot) => {
+                if (!historyClearedSession && historyLogs.length === 0) {
+                    historyLogs = [];
+                    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
+                    refreshAllViews();
+                    return;
+                }
+                const cloudLogs = [];
+                snapshot.forEach(doc => cloudLogs.push({ id: doc.id, ...doc.data() }));
+                cloudLogs.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
+                historyLogs = cloudLogs;
+                refreshAllViews();
+            }, (error) => {
+                console.error('Audit log subscription failed:', error);
+                updateServerStatusUI(configObj.projectId, true);
+            });
+
+            // usersコレクション全件の購読は行わず、一般職員名簿だけを取得する。
+            const staffCol = fsMod.collection(firestoreDb, 'staff');
+            const unsubStaff = fsMod.onSnapshot(staffCol, (snapshot) => {
+                const cloudStaff = [];
+                snapshot.forEach(doc => cloudStaff.push({ id: doc.id, ...doc.data() }));
+                staffDirectory = cloudStaff;
+                renderStaffSelectionList();
+            }, (error) => {
+                console.error('Staff subscription failed:', error);
+                staffDirectory = [];
+                renderStaffSelectionList();
+                updateServerStatusUI(configObj.projectId, true);
+            });
+
+            firestoreUnsubscribers.push(unsubInv, unsubLogs, unsubStaff);
+            return true;
+        }
+
         async function startFirebaseConnection(configObj, silent = false) {
             try {
                 const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-                const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
                 const authMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
 
-                firestoreUnsubscribers.forEach(unsub => {
-                    try { unsub(); } catch (e) {}
-                });
-                firestoreUnsubscribers = [];
+                stopFirestoreDataSubscriptions();
 
                 firebaseAppInstance = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(configObj);
-                firestoreDb = fsMod.getFirestore(firebaseAppInstance);
+                firestoreDb = (await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')).getFirestore(firebaseAppInstance);
                 firebaseAuthModule = authMod;
                 firebaseAuthInstance = authMod.getAuth(firebaseAppInstance);
 
                 // 管理者が既にログインしている場合はその認証を維持する。
                 // 未ログイン端末だけ匿名認証し、端末ごとのFirebase UIDを取得する。
-                // 匿名認証だけでは端末を利用許可せず、管理者発行QRによる登録を別途必要とする。
                 if (!firebaseAuthInstance.currentUser) {
                     updateTerminalAuthStatus('端末の匿名認証を開始しています...');
                     try {
@@ -1438,59 +1524,15 @@
                     updateTerminalAuthStatus('管理者アカウントで認証済みです。', firebaseAuthInstance.currentUser.uid);
                 }
 
-                // 匿名認証端末の登録状態を確認。承認前のデータアクセスはFirestore Rulesでも拒否する。
                 if (firebaseAuthInstance.currentUser?.isAnonymous) {
                     await checkCurrentTerminalStatus();
                     if (window.location.hash === '#register-terminal') openTerminalRegistrationPanel();
                 }
                 if (typeof QRCode !== 'undefined') generateCommonTerminalQr();
 
-                const invCol = fsMod.collection(firestoreDb, 'inventory');
-                // 起動時にローカル在庫をFirestoreへ自動投入しない。
-                // データ移行は内容確認と明示的な承認を経て別工程で実施する。
+                // 管理者または承認済み端末だけが業務データ購読を開始できる。
+                await startFirestoreDataSubscriptions(configObj);
 
-                const unsubInv = fsMod.onSnapshot(invCol, (snapshot) => {
-                    const cloudInv = [];
-                    snapshot.forEach(doc => cloudInv.push({ id: doc.id, ...doc.data() }));
-                    inventory = cloudInv;
-                    refreshAllViews();
-                }, () => {
-                    updateServerStatusUI(configObj.projectId, true);
-                });
-
-                const logsCol = fsMod.collection(firestoreDb, 'audit_logs');
-                const unsubLogs = fsMod.onSnapshot(logsCol, (snapshot) => {
-                    if (!historyClearedSession && historyLogs.length === 0) {
-                        historyLogs = [];
-                        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
-                        refreshAllViews();
-                        return;
-                    }
-                    const cloudLogs = [];
-                    snapshot.forEach(doc => cloudLogs.push({ id: doc.id, ...doc.data() }));
-                    cloudLogs.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
-                    historyLogs = cloudLogs;
-                    refreshAllViews();
-                }, () => {
-                    updateServerStatusUI(configObj.projectId, true);
-                });
-
-                // 一般職員名簿だけをstaffコレクションから取得する。
-                // usersコレクション全件の購読は行わず、管理者のメール等を端末へ配信しない。
-                const staffCol = fsMod.collection(firestoreDb, 'staff');
-                const unsubStaff = fsMod.onSnapshot(staffCol, (snapshot) => {
-                    const cloudStaff = [];
-                    snapshot.forEach(doc => cloudStaff.push({ id: doc.id, ...doc.data() }));
-                    staffDirectory = cloudStaff;
-                    renderStaffSelectionList();
-                }, () => {
-                    // Firestoreルール未設定・権限不足時は名簿を表示せず、管理者情報も取得しない。
-                    staffDirectory = [];
-                    renderStaffSelectionList();
-                    updateServerStatusUI(configObj.projectId, true);
-                });
-
-                firestoreUnsubscribers.push(unsubInv, unsubLogs, unsubStaff);
                 isCloudMode = true;
                 updateServerStatusUI(configObj.projectId, true);
                 if (!silent) {
@@ -2048,7 +2090,8 @@
                     email: credential.user.email || email
                 };
                 loginUser(adminUser);
-                showToast('管理者ログイン成功', '管理者権限を確認しました。', 'success');
+                await startFirestoreDataSubscriptions(resolveServerConfig());
+                showToast('管理者ログイン成功', '管理者権限を確認し、Firestoreデータの購読を開始しました。', 'success');
             } catch (error) {
                 console.error('Admin Firebase login failed:', error);
                 if (error?.code === 'permission-denied' || error?.code === 'firestore/permission-denied') {
@@ -2231,7 +2274,7 @@
             }
         }
 
-        function logout() {
+        async function logout() {
             stopCameraScanner();
             currentUser = null;
             activeOperatorUser = null;
@@ -2239,6 +2282,23 @@
             updateLoginScreenDeviceLockNotice();
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
+
+            // 管理者ログアウト時はFirebase Authenticationも終了する。
+            // 同じブラウザで匿名端末認証を再作成するため、新しい端末UIDとなり再承認が必要。
+            if (firebaseAuthInstance?.currentUser && !firebaseAuthInstance.currentUser.isAnonymous) {
+                stopFirestoreDataSubscriptions();
+                try {
+                    await firebaseAuthModule.signOut(firebaseAuthInstance);
+                    const credential = await firebaseAuthModule.signInAnonymously(firebaseAuthInstance);
+                    updateTerminalAuthStatus('管理者ログアウト済みです。新しい端末IDで再登録申請してください。', credential.user.uid);
+                    await checkCurrentTerminalStatus();
+                } catch (error) {
+                    console.error('Firebase logout failed:', error);
+                    updateTerminalAuthStatus('ログアウト後の端末匿名認証に失敗しました。ページを再読み込みしてください。');
+                }
+            } else {
+                stopFirestoreDataSubscriptions();
+            }
         }
 
         function switchRole(newRole) {
