@@ -2297,7 +2297,7 @@
                     updateTerminalAuthStatus('ログアウト後の端末匿名認証に失敗しました。ページを再読み込みしてください。');
                 }
             } else {
-                stopFirestoreDataSubscriptions();
+                // 匿名認証中の承認済み端末では、職員の画面ログアウト後も端末認証と購読を維持する。
             }
         }
 
